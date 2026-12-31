@@ -53,7 +53,7 @@ const {
       <footer class="site-footer">
         <div class="container">
           <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>, released <time class="num" datetime={meta.releaseDate}>{releaseDate}</time>.</p>
-          <a class="footer-link" href="/methodology">Methodology</a>
+          <a class="footer-link" href="/methodology" aria-current={Astro.url.pathname.startsWith("/methodology") ? "page" : undefined}>Methodology</a>
         </div>
       </footer>
     </div>

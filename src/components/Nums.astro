@@ -1,0 +1,6 @@
+---
+interface Props { text: string | number; }
+const { text } = Astro.props;
+const parts = String(text).split(/(\$?\d+(?:[,.-]\d+)*)/g);
+---
+{parts.map((part, i) => i % 2 === 1 ? <span class="num">{part}</span> : part)}
