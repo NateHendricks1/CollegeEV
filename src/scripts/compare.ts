@@ -174,7 +174,10 @@ if (source && app) {
 
   function section(title: string, rows: HTMLElement[]): HTMLElement {
     const s = node("section", "compare-section");
-    s.append(node("h2", "", title), ...rows);
+    // On mobile, repeat the college names so each section is readable after the cards scroll out of view.
+    const names = node("div", "compare-cells compare-section-names");
+    for (const c of selected) names.append(node("div", "compare-cell", c.displayName));
+    s.append(node("h2", "", title), names, ...rows);
     return s;
   }
 
@@ -216,33 +219,88 @@ if (source && app) {
     const paybacks = colleges.map(c => metrics.get(c.id)!.payback).filter((v): v is number => v !== null);
     const scale = paybacks.length ? Math.max(...paybacks) : 0;
     const cols = selected.length;
+    const selectionKey = selected.map(c => c.slug).join(",");
+    const previousScroll = board.dataset.selection === selectionKey ? (board.querySelector<HTMLElement>(".compare-strip")?.scrollLeft ?? 0) : 0;
+    board.dataset.selection = selectionKey;
     board.style.setProperty("--cols", String(cols));
+    board.toggleAttribute("data-single", cols === 1);
     board.replaceChildren();
 
+    const vals = selected.map(c => metrics.get(c.id)!);
+    const residencyLabel = res === "out" ? "Out-of-state" : "In-state";
     const heads = node("div", "compare-heads");
-    for (const c of selected) {
-      const head = node("div", "compare-head");
-      const text = node("div");
-      text.append(node("h2", "", c.displayName));
-      const kind = c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Type not reported";
-      text.append(node("p", "", c.city + ", " + c.state + " · " + kind));
+    const cardPaybackBest = bestIndexes(vals.map(v => waiting ? null : v.payback), "min");
+    const cardEarnBest = bestIndexes(vals.map(v => waiting ? null : v.earnings), "max");
+    const cardCostBest = bestIndexes(vals.map(v => v.cost), "min");
+    const cardDebtBest = bestIndexes(vals.map(v => waiting ? null : v.debt), "min");
+
+    selected.forEach((c, i) => {
+      const v = vals[i]!;
+      const head = node("article", "compare-head");
+      const top = node("div", "compare-card-top");
+      const actions = node("div", "compare-card-actions");
+      const rank = node("span", "compare-rank");
+      if (waiting) {
+        rank.textContent = "Loading…";
+      } else if (v.rank !== null) {
+        rank.append(node("span", "num", "#" + v.rank), " among the " + colleges.length);
+      } else {
+        rank.textContent = "Unranked";
+      }
       const remove = node("button", "compare-remove", "×") as HTMLButtonElement;
       remove.type = "button";
       remove.setAttribute("aria-label", "Remove " + c.displayName);
+      remove.title = "Remove " + c.displayName;
       remove.addEventListener("click", () => {
+        const removedIndex = selected.findIndex(x => x.slug === c.slug);
         selected = selected.filter(x => x.slug !== c.slug);
         usingDefault = false;
         writeURL();
         render();
-        search.focus();
+        const remaining = [...board.querySelectorAll<HTMLButtonElement>(".compare-remove")];
+        const nextRemove = remaining[Math.min(removedIndex, remaining.length - 1)];
+        if (nextRemove) nextRemove.focus();
+        else search.focus();
       });
-      head.append(text, remove);
-      heads.append(head);
-    }
-    board.append(heads);
+      actions.append(rank, remove);
+      const title = node("h2", "", c.displayName);
+      title.id = "compare-college-" + c.id;
+      head.setAttribute("aria-labelledby", title.id);
+      const kind = c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Type not reported";
+      top.append(actions, title, node("p", "compare-card-location", c.city + ", " + c.state + " · " + kind));
 
-    const vals = selected.map(c => metrics.get(c.id)!);
-    const residencyLabel = res === "out" ? "Out-of-state" : "In-state";
+      const hero = node("div", "compare-card-hero" + (cardPaybackBest.has(i) ? " is-best" : ""));
+      hero.append(node("p", "compare-card-kicker", "Payback · " + residencyLabel));
+      if (waiting) {
+        hero.append(node("p", "compare-card-missing", "Loading major data…"));
+      } else if (v.payback === null) {
+        const m = node("div", "compare-card-missing");
+        m.append(missing([v.earningsReason, ...costReasons(c)]));
+        hero.append(m);
+      } else {
+        const value = node("p", "compare-card-payback");
+        value.append(node("span", "num", v.payback.toFixed(1)), node("span", "compare-card-unit", "years"));
+        hero.append(value);
+      }
+
+      const stats = node("dl", "compare-card-stats");
+      const stat = (label: string, value: number | null, reasons: (Reason | null | undefined)[], best: boolean, loading = false) => {
+        const item = node("div", "compare-card-stat" + (best ? " is-best" : ""));
+        const dd = node("dd");
+        if (loading) dd.textContent = "Loading…";
+        else if (value === null) dd.append(missing(reasons));
+        else dd.append(node("span", "num", money(value)));
+        if (best) dd.append(node("span", "sr-only", " Best of the compared colleges."));
+        item.append(node("dt", "", label), dd);
+        stats.append(item);
+      };
+      stat(major ? major.name + " earnings" : "Median earnings", v.earnings, [v.earningsReason], cardEarnBest.has(i), waiting);
+      stat("Annual cost", v.cost, costReasons(c), cardCostBest.has(i));
+      stat(major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt", v.debt, [v.debtReason], cardDebtBest.has(i), waiting);
+      head.append(top, hero, stats);
+      heads.append(head);
+    });
+    board.append(heads);
 
     const rankBest = bestIndexes(vals.map(v => v.rank), "min");
     const paybackBest = bestIndexes(vals.map(v => v.payback), "min");
@@ -337,6 +395,25 @@ if (source && app) {
         return cell;
       })),
     ]));
+
+    // Cards and detail rows share one horizontal scroller on mobile, so their columns always stay aligned.
+    const strip = node("div", "compare-strip");
+    const track = node("div", "compare-track");
+    track.append(...stripChildren());
+    strip.append(track);
+    if (cols > 1) {
+      const hint = node("p", "compare-swipe", "Swipe sideways to see all " + cols + " colleges →");
+      board.append(hint);
+      strip.setAttribute("role", "region");
+      strip.setAttribute("aria-label", "College comparison cards and details");
+      strip.tabIndex = 0;
+    }
+    board.append(strip);
+    strip.scrollLeft = previousScroll;
+
+    function stripChildren(): Element[] {
+      return [...board.children];
+    }
   }
 
   const byId = new Map(colleges.map(c => [String(c.id), c]));
