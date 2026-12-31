@@ -1,0 +1,217 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import data from "../../data/colleges.json";
+import majorData from "../../public/data/majors.json";
+import type { College } from "../lib/college.ts";
+
+const colleges = (data as College[]).map(c => ({
+  ...c,
+  slug: c.displayName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+}));
+const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode(92) + "u003c");
+const areas = majorData.majors.filter(m => m.kind === "area");
+const suggestions = [
+  ["georgia-tech", "mit", "purdue-university"],
+  ["harvard-university", "stanford-university", "princeton-university"],
+  ["uc-berkeley", "ucla", "uc-san-diego"],
+];
+const bySlug = new Map(colleges.map(c => [c.slug, c]));
+---
+<BaseLayout
+  title="Compare colleges | CollegeEV"
+  description="Compare up to three colleges side by side by payback, median earnings, full cost of attendance, and median debt."
+>
+  <div class="compare">
+    <header class="compare-intro">
+      <h1>Compare colleges</h1>
+      <p>Pick up to three colleges to see payback, earnings, cost, and debt side by side.</p>
+    </header>
+
+    <noscript>
+      <p class="compare-noscript">Comparing colleges needs JavaScript. <a href="/">Open the college list</a> to see every college's payback, earnings, and cost.</p>
+    </noscript>
+
+    <div class="compare-app" data-enhanced hidden>
+      <div class="compare-toolbar">
+        <div class="compare-picker">
+          <label for="compare-search">Add a college</label>
+          <input
+            id="compare-search"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="compare-options"
+            aria-haspopup="listbox"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search by name"
+          />
+          <ul id="compare-options" class="combobox-list" role="listbox" aria-label="Colleges" hidden></ul>
+          <p id="compare-limit" class="compare-limit" hidden>Three colleges selected. Remove one to add another.</p>
+        </div>
+        <div class="compare-shared">
+          <div class="segmented" role="group" aria-label="Residency">
+            <button type="button" data-residency="in" aria-pressed="false">In-state</button>
+            <button type="button" data-residency="out" aria-pressed="true">Out-of-state</button>
+          </div>
+          <div class="compare-major">
+            <label for="compare-major">Major</label>
+            <select id="compare-major">
+              <option value="">All majors</option>
+              {areas.map(area => (
+                <optgroup label={area.name}>
+                  <option value={area.id}>{area.name} (all programs)</option>
+                  {majorData.majors.filter(m => m.kind === "major" && m.area === area.id).map(m => <option value={m.id}>{m.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+      <p id="compare-status" class="compare-status" role="status" aria-live="polite"></p>
+
+      <div id="compare-empty" class="compare-empty">
+        <p class="compare-empty-title">No colleges selected yet.</p>
+        <p>Search for a college, or start with one of these comparisons.</p>
+        <ul class="compare-suggestions">
+          {suggestions.map(group => {
+            const names = group.map(slug => bySlug.get(slug)?.displayName ?? slug);
+            return (
+              <li>
+                <button type="button" data-suggest={group.join(",")}>
+                  {names.map((name, i) => <>{i > 0 && <span class="compare-vs"> vs </span>}{name}</>)}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div id="compare-board" class="compare-board" hidden></div>
+    </div>
+  </div>
+  <script type="application/json" id="compare-data" is:inline set:html={collegeJSON}></script>
+</BaseLayout>
+
+<script>
+  import "../scripts/compare.ts";
+</script>
+
+<style is:global>
+  .compare { padding-block: var(--space-8) 0; }
+  .compare-intro { padding-bottom: var(--space-6); border-bottom: var(--border); }
+  .compare-intro h1 { font-size: var(--text-2xl); }
+  .compare-intro p { margin-top: var(--space-3); max-width: 42rem; color: var(--color-secondary); font-size: var(--text-lg); line-height: 1.35; letter-spacing: -0.01em; }
+  .compare-noscript { margin-top: var(--space-6); max-width: 40rem; }
+  .compare-noscript a { color: var(--color-accent); font-weight: var(--weight-semibold); }
+  .compare-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) auto;
+    gap: var(--space-4) var(--space-6);
+    align-items: end;
+    padding-block: var(--space-6);
+  }
+  .compare-picker { position: relative; min-width: 0; }
+  .compare-picker label, .compare-major label {
+    display: block; margin-bottom: var(--space-1);
+    color: var(--color-secondary); font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  }
+  .compare-picker input, .compare-major select {
+    width: 100%; min-width: 0; height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+  }
+  .compare-picker input::placeholder { color: var(--color-secondary); opacity: 1; }
+  .compare-limit, .compare-status { margin-top: var(--space-2); color: var(--color-secondary); font-size: var(--text-xs); }
+  .compare-shared { display: flex; align-items: end; gap: var(--space-3); }
+  .compare-shared .segmented button { min-height: 44px; }
+  .compare-major { min-width: 220px; }
+  .compare-empty { padding-block: var(--space-6) var(--space-4); border-top: var(--border); }
+  .compare-empty-title { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+  .compare-empty > p + p { margin-top: var(--space-2); color: var(--color-secondary); }
+  .compare-suggestions { display: grid; gap: var(--space-2); margin-top: var(--space-4); max-width: 40rem; }
+  .compare-suggestions button {
+    width: 100%; min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border); border-radius: var(--radius);
+    background: transparent; color: var(--color-ink);
+    text-align: left; font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  }
+  .compare-suggestions button:hover { border-color: var(--color-ink); }
+  .compare-vs { color: var(--color-secondary); font-weight: var(--weight-regular); }
+
+  .compare-board { --cols: 3; }
+  .compare-heads {
+    position: sticky; top: 0; z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-ink);
+  }
+  .compare-head { min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+  .compare-head h2 { font-size: var(--text-lg); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .compare-head p { margin-top: var(--space-1); color: var(--color-secondary); font-size: var(--text-xs); }
+  .compare-remove {
+    flex: none;
+    width: 44px; height: 44px;
+    margin: -8px -8px 0 0;
+    border: 0; border-radius: var(--radius);
+    background: transparent; color: var(--color-secondary);
+    font-size: var(--text-lg); line-height: 1;
+  }
+  .compare-remove:hover { color: var(--color-ink); }
+  .compare-section { padding-top: var(--space-6); }
+  .compare-section h2 {
+    font-size: var(--text-lg);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border);
+  }
+  .compare-row { padding-block: var(--space-3); border-bottom: var(--border); }
+  .compare-label .short-label { display: none; }
+  .compare-label { color: var(--color-secondary); font-size: var(--text-xs); font-weight: var(--weight-semibold); margin-bottom: var(--space-2); }
+  .compare-cells {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .compare-cell { min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .compare-cell .num { font-size: var(--text-base); }
+  .compare-cell.is-best .num, .compare-cell.is-best .payback-value { color: var(--color-accent); }
+  .compare-cell.is-best { box-shadow: inset 2px 0 0 var(--color-accent); padding-left: var(--space-2); }
+  .compare-payback { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); color: var(--color-accent); }
+  .compare-payback .payback-track { width: 100%; max-width: 140px; }
+  .compare-payback .payback-value { font-size: var(--text-lg); }
+  .compare-cell .missing-value { font-size: var(--text-xs); }
+  .compare-note { margin-top: var(--space-2); color: var(--color-secondary); font-size: var(--text-xs); }
+
+  @media (max-width: 720px) {
+    .compare { padding-top: var(--space-4); }
+    .compare-intro h1 { font-size: var(--text-xl); }
+    .compare-intro p { font-size: var(--text-base); }
+    .compare-toolbar { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-4); }
+    .compare-shared { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+    .compare-picker input, .compare-major select { font-size: 16px; }
+    .compare-heads, .compare-cells { gap: var(--space-2); }
+    .compare-head { flex-direction: column-reverse; align-items: stretch; gap: 0; }
+    .compare-head h2 { font-size: var(--text-sm); line-height: 1.25; overflow-wrap: break-word; }
+    .compare-remove { align-self: flex-end; margin: -6px -12px -4px 0; }
+    .compare-cell .num { font-size: var(--text-sm); }
+    .compare-payback .payback-value { font-size: var(--text-base); }
+    .compare-section { padding-top: var(--space-4); }
+  }
+  @media (max-width: 420px) {
+    .compare-shared { grid-template-columns: minmax(0, 1fr); }
+    .compare-shared .segmented { width: 100%; }
+    .compare-shared .segmented button { flex: 1; }
+    .compare-label .full-label { display: none; }
+    .compare-label .short-label { display: inline; }
+  }
+</style>
