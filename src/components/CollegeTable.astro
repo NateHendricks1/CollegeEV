@@ -28,11 +28,17 @@ const costFields = (c: College) => [
     <tr role="row">
       <th scope="col" role="columnheader" class="left">Rank</th>
       <th scope="col" role="columnheader" class="left">College</th>
-      <th scope="col" role="columnheader">Median earnings</th>
-      <th scope="col" role="columnheader">Annual in-state cost</th>
-      <th scope="col" role="columnheader" aria-sort="ascending">
-        <a class="payback-heading" href="/methodology">Years of median earnings to cover <span class="num">4</span> years of cost</a>
-        <span aria-hidden="true"> ↑</span>
+      <th scope="col" role="columnheader">
+        <span data-static>Median earnings</span>
+        <button class="sort-button" type="button" data-sort="earnings" data-enhanced hidden>Median earnings <span class="sort-arrow" aria-hidden="true"></span></button>
+      </th>
+      <th scope="col" role="columnheader">
+        <span data-static>Annual in-state cost</span>
+        <button class="sort-button" type="button" data-sort="cost" data-enhanced hidden><span id="cost-heading-label">Annual in-state cost</span> <span class="sort-arrow" aria-hidden="true"></span></button>
+      </th>
+      <th scope="col" role="columnheader" aria-sort="ascending" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance">
+        <span data-static>Payback (yrs) <span aria-hidden="true">↑</span></span>
+        <button class="sort-button" type="button" data-sort="payback" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance" data-enhanced hidden>Payback (yrs) <span class="sort-arrow" aria-hidden="true">↑</span></button>
       </th>
     </tr>
   </thead>

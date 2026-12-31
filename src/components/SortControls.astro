@@ -1,0 +1,150 @@
+---
+import type { College } from "../lib/college.ts";
+
+interface Props { colleges: College[]; }
+const { colleges } = Astro.props;
+const stateNames: Record<string, string> = {
+  "AL": "Alabama",
+  "AK": "Alaska",
+  "AZ": "Arizona",
+  "AR": "Arkansas",
+  "CA": "California",
+  "CO": "Colorado",
+  "CT": "Connecticut",
+  "DE": "Delaware",
+  "DC": "District of Columbia",
+  "FL": "Florida",
+  "GA": "Georgia",
+  "HI": "Hawaii",
+  "ID": "Idaho",
+  "IL": "Illinois",
+  "IN": "Indiana",
+  "IA": "Iowa",
+  "KS": "Kansas",
+  "KY": "Kentucky",
+  "LA": "Louisiana",
+  "ME": "Maine",
+  "MD": "Maryland",
+  "MA": "Massachusetts",
+  "MI": "Michigan",
+  "MN": "Minnesota",
+  "MS": "Mississippi",
+  "MO": "Missouri",
+  "MT": "Montana",
+  "NE": "Nebraska",
+  "NV": "Nevada",
+  "NH": "New Hampshire",
+  "NJ": "New Jersey",
+  "NM": "New Mexico",
+  "NY": "New York",
+  "NC": "North Carolina",
+  "ND": "North Dakota",
+  "OH": "Ohio",
+  "OK": "Oklahoma",
+  "OR": "Oregon",
+  "PA": "Pennsylvania",
+  "RI": "Rhode Island",
+  "SC": "South Carolina",
+  "SD": "South Dakota",
+  "TN": "Tennessee",
+  "TX": "Texas",
+  "UT": "Utah",
+  "VT": "Vermont",
+  "VA": "Virginia",
+  "WA": "Washington",
+  "WV": "West Virginia",
+  "WI": "Wisconsin",
+  "WY": "Wyoming"
+};
+const states = [...new Set(colleges.map(c => c.state))]
+  .map(code => ({ code, name: stateNames[code] ?? code }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en-US"));
+---
+<div id="list-controls" class="list-controls" hidden>
+  <div class="control search-control">
+    <label for="college-search">Search colleges</label>
+    <input id="college-search" type="search" placeholder="College name" autocomplete="off" spellcheck="false" />
+  </div>
+  <div class="control">
+    <label for="college-type">College type</label>
+    <select id="college-type">
+      <option value="all">All types</option>
+      <option value="public">Public</option>
+      <option value="private">Private</option>
+    </select>
+  </div>
+  <div class="control">
+    <label for="college-state">State</label>
+    <select id="college-state">
+      <option value="">All states</option>
+      {states.map(s => <option value={s.code}>{s.name}</option>)}
+    </select>
+  </div>
+  <div class="control mobile-sort">
+    <label for="college-sort">Sort by</label>
+    <select id="college-sort">
+      <option value="payback:asc">Payback: shortest first</option>
+      <option value="payback:desc">Payback: longest first</option>
+      <option value="earnings:desc">Earnings: highest first</option>
+      <option value="earnings:asc">Earnings: lowest first</option>
+      <option value="cost:asc">Cost: lowest first</option>
+      <option value="cost:desc">Cost: highest first</option>
+    </select>
+  </div>
+  <div class="control-summary">
+    <p id="result-count" role="status" aria-live="polite" aria-atomic="true">Showing <span class="num">{colleges.length}</span> of <span class="num">{colleges.length}</span></p>
+    <button id="reset-filters" class="text-button" type="button" hidden>Clear filters</button>
+  </div>
+</div>
+
+<style>
+  .list-controls {
+    display: grid;
+    grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) minmax(160px, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-top: var(--border);
+    margin-bottom: var(--space-4);
+  }
+  .control { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  label { color: var(--color-secondary); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+  input, select {
+    width: 100%; min-width: 0; height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 20px;
+  }
+  input::placeholder { color: var(--color-secondary); opacity: 1; }
+  select { padding-right: var(--space-2); }
+  .mobile-sort { display: none; }
+  .control-summary {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: var(--space-3); min-height: 24px;
+    font-size: var(--text-sm); color: var(--color-secondary);
+  }
+  .text-button {
+    padding: var(--space-1) 0;
+    border: 0; background: transparent;
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    text-decoration: underline; text-underline-offset: 4px;
+  }
+  @media (max-width: 720px) {
+    .list-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-2);
+      padding-top: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+    .search-control { grid-column: 1 / -1; }
+    .mobile-sort { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); grid-column: 1 / -1; }
+    .mobile-sort select { max-width: none; }
+    input, select { font-size: 16px; height: 44px; }
+  }
+</style>
