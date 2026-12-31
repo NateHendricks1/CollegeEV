@@ -24,12 +24,17 @@ export interface ComboboxConfig {
   limit?: number;
   /** Clear the input after a selection. Default true. */
   clearOnSelect?: boolean;
+  /** Persistent selected text. When set, opening shows every option and closing restores this text. */
+  selectedText?: () => string;
+  filterOptions?: (options: ComboboxOption[], query: string) => ComboboxOption[];
+  onOpen?: () => void;
 }
 
 export interface Combobox {
   open: () => void;
   close: () => void;
   isOpen: () => boolean;
+  refresh: () => void;
 }
 
 export const normalizeText = (s: string) =>
@@ -43,6 +48,7 @@ export function createCombobox(config: ComboboxConfig): Combobox {
   const prefix = (list.id || input.id || "combobox") + "-option-";
   let matches: ComboboxOption[] = [];
   let active = -1;
+  let dirty = false;
 
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
@@ -58,10 +64,17 @@ export function createCombobox(config: ComboboxConfig): Combobox {
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
     active = -1;
+    if (config.selectedText) {
+      input.value = config.selectedText();
+      input.scrollLeft = 0;
+    }
+    dirty = false;
   }
 
   function filter(): ComboboxOption[] {
-    const terms = normalizeText(input.value).trim().split(/\s+/).filter(Boolean);
+    const query = config.selectedText && !dirty ? "" : input.value;
+    if (config.filterOptions) return config.filterOptions(config.getOptions(), query).slice(0, limit);
+    const terms = normalizeText(query).trim().split(/\s+/).filter(Boolean);
     return config.getOptions().filter(o => {
       const hay = normalizeText([o.label, o.group ?? "", o.detail ?? "", o.keywords ?? ""].join(" "));
       return terms.every(t => hay.includes(t));
@@ -92,7 +105,13 @@ export function createCombobox(config: ComboboxConfig): Combobox {
       li.id = prefix + i;
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", "false");
-      li.append(item("span", "combobox-label", o.label));
+      const label = item("span", "combobox-label", o.label);
+      li.append(label);
+      if (config.selectedText && o.label === config.selectedText()) {
+        li.classList.add("is-current");
+        label.append(item("span", "combobox-current", "✓"), item("span", "sr-only", " (current)"));
+        label.querySelector(".combobox-current")!.setAttribute("aria-hidden", "true");
+      }
       if (o.detail) li.append(item("span", "combobox-detail", o.detail));
       // Keep the pointer from blurring the input before the click lands (works with touch too).
       li.addEventListener("pointerdown", e => e.preventDefault());
@@ -122,7 +141,7 @@ export function createCombobox(config: ComboboxConfig): Combobox {
     active = 0;
   }
 
-  function mark() {
+  function mark(scroll = true) {
     const items = [...list.querySelectorAll<HTMLElement>("[role=option]")];
     items.forEach((li, i) => {
       const on = i === active;
@@ -130,7 +149,15 @@ export function createCombobox(config: ComboboxConfig): Combobox {
       li.setAttribute("aria-selected", String(on));
       if (on) {
         input.setAttribute("aria-activedescendant", li.id);
-        li.scrollIntoView({ block: "nearest" });
+        if (scroll) {
+          if (config.selectedText) {
+            // Scroll only the dropdown, keeping the surrounding page in place.
+            const itemBox = li.getBoundingClientRect();
+            const listBox = list.getBoundingClientRect();
+            if (itemBox.top < listBox.top + 1) list.scrollTop -= listBox.top + 1 - itemBox.top;
+            else if (itemBox.bottom > listBox.bottom - 1) list.scrollTop += itemBox.bottom - (listBox.bottom - 1);
+          } else li.scrollIntoView({ block: "nearest" });
+        }
       }
     });
     if (active < 0) input.removeAttribute("aria-activedescendant");
@@ -138,10 +165,17 @@ export function createCombobox(config: ComboboxConfig): Combobox {
 
   function open() {
     if (input.disabled) return;
+    const wasOpen = isOpen();
     render();
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
-    mark();
+    if (!wasOpen) list.scrollTop = 0;
+    config.onOpen?.();
+    // Avoid scrolling the page just because a persistent selector was opened.
+    if (config.selectedText && !dirty) {
+      if (!wasOpen && document.activeElement === input) input.select();
+      mark(false);
+    } else mark();
   }
 
   function select(i: number) {
@@ -159,9 +193,24 @@ export function createCombobox(config: ComboboxConfig): Combobox {
     mark();
   }
 
-  input.addEventListener("input", open);
-  input.addEventListener("focus", open);
-  input.addEventListener("click", () => { if (!isOpen()) open(); });
+  input.addEventListener("input", () => { dirty = true; open(); });
+  input.addEventListener("focus", () => {
+    dirty = false;
+    open();
+    if (config.selectedText) input.select();
+  });
+  let selectOnMouseUp = false;
+  input.addEventListener("mousedown", () => {
+    if (config.selectedText && document.activeElement !== input) selectOnMouseUp = true;
+  });
+  input.addEventListener("mouseup", event => {
+    if (selectOnMouseUp) {
+      selectOnMouseUp = false;
+      event.preventDefault();
+      input.select();
+    }
+  });
+  input.addEventListener("click", () => { if (!isOpen()) { dirty = false; open(); } });
   input.addEventListener("keydown", event => {
     switch (event.key) {
       case "ArrowDown": event.preventDefault(); move(1); break;
@@ -172,12 +221,28 @@ export function createCombobox(config: ComboboxConfig): Combobox {
         if (isOpen() && active >= 0) { event.preventDefault(); select(active); }
         break;
       case "Escape":
-        if (isOpen()) { event.preventDefault(); close(); }
+        if (isOpen()) { event.preventDefault(); event.stopPropagation(); close(); }
         break;
       case "Tab": close(); break;
     }
   });
-  input.addEventListener("blur", () => { window.setTimeout(close, 120); });
+  input.addEventListener("blur", () => {
+    window.setTimeout(() => {
+      if (document.activeElement !== input) close();
+    }, 120);
+  });
+  document.addEventListener("pointerdown", event => {
+    if (config.selectedText && isOpen() && !input.contains(event.target as Node) && !list.contains(event.target as Node)) close();
+  });
 
-  return { open, close, isOpen };
+  function refresh() {
+    if (!config.selectedText) return;
+    if (!isOpen()) {
+      input.value = config.selectedText();
+    } else if (!dirty) {
+      input.value = config.selectedText();
+    }
+  }
+
+  return { open, close, isOpen, refresh };
 }
