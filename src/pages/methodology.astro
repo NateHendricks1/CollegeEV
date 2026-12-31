@@ -3,29 +3,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Nums from "../components/Nums.astro";
 import data from "../../data/colleges.json";
 import meta from "../../data/meta.json";
-import majorData from "../../public/data/majors.json";
 import type { College } from "../lib/college.ts";
 
-interface Field {
-  description: string;
-  cohort: string;
-  measured?: string;
-  dollarBasis: string | null;
-}
-const fields = Object.entries(meta.fields) as [string, Field][];
-const earnings = meta.fields.MD_EARN_WNE_4YR;
-const cost = meta.fields.TUITIONFEE_IN;
 const colleges = data as College[];
 const example = colleges.find(c => c.displayName === "Georgia Tech" && c.paybackOutOfState !== null)
   ?? colleges.find(c => c.paybackOutOfState !== null)!;
 const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLocaleString("en-US");
 const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
-const derived = [
-  { name: "Median earnings", value: "MD_EARN_WNE_4YR, measured " + earnings.measured + "; " + earnings.dollarBasis },
-  { name: "Annual cost", value: "Four cost components for " + cost.cohort + "; " + cost.dollarBasis },
-  { name: "Payback and rank", value: "Calculated from the annual cost and median earnings above, separately for each residency" },
-  { name: "College details", value: "INSTNM, CITY, STABBR, CONTROL; matched by UNITID. Display names are shortened." },
-];
 ---
 <BaseLayout title="Methodology | CollegeEV" description="How CollegeEV calculates full college costs and payback from U.S. Department of Education College Scorecard data.">
   <div class="method">
@@ -72,133 +56,13 @@ const derived = [
         </div>
       </div>
     </section>
-
-    <section class="block split" aria-labelledby="cost-title">
-      <div>
-        <h2 id="cost-title"><span class="index num" aria-hidden="true">02</span> Full cost of attendance</h2>
-        <p>CollegeEV calculates annual cost for each residency as tuition and fees + books and supplies + room and board + other living expenses, before financial aid.</p>
-        <ul class="rules">
-          <li><strong>In-state and out-of-state.</strong> Only the tuition and fees differ by residency: <code>TUITIONFEE_IN</code> or <code>TUITIONFEE_OUT</code>.</li>
-          <li><strong>Private colleges.</strong> <Nums text="When in-state and out-of-state tuition are the same, one annual cost is used in both views. If the two reported tuition values differ, each is used as reported." /></li>
-          <li><strong>Off-campus fallback.</strong> If both on-campus room and board and on-campus other expenses are unavailable, CollegeEV uses both off-campus values and labels the college "Off-campus". Room and board and other expenses are never mixed between the two arrangements.</li>
-          <li><strong>Other missing components.</strong> If any required component is unavailable, cost and payback are not calculated. Missing values are never treated as zero.</li>
-        </ul>
-      </div>
-      <div>
-        <h2><span class="index num" aria-hidden="true">03</span> Colleges and ranking</h2>
-        <p><Nums text={"The list contains " + colleges.length + " nationally ranked universities. That selection determines which colleges are included; CollegeEV calculates its own order from financial data."} /></p>
-        <ul class="rules">
-          <li>The default view is out-of-state. Ranks are calculated separately for out-of-state and in-state costs, using unrounded payback. Displayed payback is rounded to one decimal place.</li>
-          <li>Ties go to the college with higher median earnings, then alphabetical display name, then the lower institution ID.</li>
-          <li>Sorting and filtering do not change a college's rank. Red marks the quarter of ranked colleges with the longest payback for the selected residency. Bars share one scale within that view.</li>
-          <li>Colleges without a calculable payback stay on the list, unranked and after the ranked colleges. Other missing values sort last in either direction.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="fields-title">
-      <div class="section-heading">
-        <h2 id="fields-title"><span class="index num" aria-hidden="true">04</span> College Scorecard fields</h2>
-        <p class="note"><a href={meta.downloadUrl}>{meta.fileName}</a> · <a href={meta.dictionaryUrl}>Data dictionary</a></p>
-      </div>
-
-      <dl class="derived">
-        {derived.map(d => <div><dt>{d.name}</dt><dd><Nums text={d.value} /></dd></div>)}
-      </dl>
-
-      <table class="fields" role="table">
-        <caption class="sr-only">College Scorecard fields, cohorts, and dollar years</caption>
-        <colgroup><col class="field-col" /><col /><col class="cohort-col" /><col class="dollar-col" /></colgroup>
-        <thead role="rowgroup">
-          <tr role="row">
-            <th scope="col" role="columnheader">Field</th>
-            <th scope="col" role="columnheader">Description</th>
-            <th scope="col" role="columnheader">Cohort or period</th>
-            <th scope="col" role="columnheader">Dollar basis</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {fields.map(([name, f]) => (
-            <tr role="row">
-              <th scope="row" role="rowheader"><code>{name}</code></th>
-              <td role="cell"><Nums text={f.description} /></td>
-              <td role="cell"><Nums text={f.cohort} />{f.measured && <><br /><Nums text={"Measured " + f.measured} /></>}</td>
-              <td role="cell">{f.dollarBasis ? <Nums text={f.dollarBasis} /> : <span class="muted">Not applicable</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p class="note table-foot">AY is an academic year; CY is a calendar year. <Nums text={"Costs and earnings are in different dollar years; CollegeEV does not adjust them further."} /> The current operating status is used only to flag institutions.</p>
-    </section>
-
-    <section class="block" aria-labelledby="majors-title">
-      <div class="section-heading">
-        <h2 id="majors-title"><span class="index num" aria-hidden="true">05</span> Earnings by major</h2>
-        <p class="note"><a href={majorData.downloadUrl}>{majorData.fileName}</a></p>
-      </div>
-      <div class="major-notes">
-        <div>
-          <p>Choosing a major replaces the earnings column with that program's median earnings, then recalculates payback and rank. Cost does not change by major. "All majors" uses the institution-wide median.</p>
-          <p><Nums text={"Program earnings come from " + majorData.field + ", the median earnings of bachelor's graduates (credential level " + majorData.credentialLevel + ") working and not enrolled 4 years after completion. The cohort is AY2017-18 and AY2018-19 completers, measured in CY2022 and CY2023, in 2024 dollars: the same cohort, measurement years, and dollar year as the institution-wide earnings."} /></p>
-          <p><Nums text={"Programs are identified by 4-digit Classification of Instructional Programs (CIP) codes. The Major menu lists " + majorData.majors.filter(m => m.kind === "major").length + " specific majors, each with published earnings for at least 40 of the " + colleges.length + " colleges, grouped under " + majorData.majors.filter(m => m.kind === "area").length + " broad areas."} /></p>
-        </div>
-        <div>
-          <p><strong>Broad areas</strong> combine every bachelor's program in a 2-digit CIP family, or a small group of families. Scorecard does not publish a median for a group of programs, and a median of medians would ignore program size. Each broad-area figure is instead the average of the area's program medians, weighted by the number of graduates working and not enrolled in each program (<code>{majorData.weightField}</code>), rounded to the nearest dollar.</p>
-          <p>Programs with suppressed or missing earnings are left out of that average. A college is unranked for a major or area when it has no published earnings for it, either because the value is suppressed for privacy or because the program is not listed. Unranked colleges stay in the list after the ranked ones.</p>
-          <p>Like institution-wide earnings, program earnings cover federally aided graduates only and are reported for the field of study, not for individual concentrations.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="debt-title">
-      <div class="section-heading">
-        <h2 id="debt-title"><span class="index num" aria-hidden="true">06</span> Median debt</h2>
-      </div>
-      <div class="major-notes">
-        <div>
-          <p><strong>Debt is context only.</strong> It is not part of payback or rank. You can sort the list by debt; the rank numbers still reflect payback.</p>
-          <p><code>GRAD_DEBT_MDN</code>: <Nums text={"median cumulative undergraduate federal loan debt accumulated at this college for " + meta.fields.GRAD_DEBT_MDN.cohort + " (October 2023 through September 2025). Debt is measured when the student leaves the college."} /></p>
-          <p>Federal loans only. This excludes private, state and institutional loans, Parent PLUS loans and Perkins loans, as well as loans from other colleges. The median includes only completers who borrowed federal loans; graduates who borrowed nothing are not counted as zero.</p>
-          <p>College Scorecard does not specify a dollar year or inflation adjustment for debt. CollegeEV shows the published amounts without adjustment.</p>
-        </div>
-        <div>
-          <p><code>{meta.programDebt.field}</code>: when a major is selected, the column shows the <Nums text={"median federal student loan debt for that bachelor's program, covering " + meta.programDebt.cohort + ". Like the college-wide figure, it counts loans disbursed at this institution and excludes Parent PLUS and private loans. Student loan amounts do not include interest."} /></p>
-          <p><strong>Broad areas</strong> use the average of the area's program median debts, weighted by the number of federal loan borrowers in each program (<code>{meta.programDebt.weightField}</code>), rounded to the nearest dollar. Programs with suppressed or missing debt are left out. A program whose borrower count is suppressed is also left out when other programs have counts; if no program in the area has a published count, the average gives each published program equal weight.</p>
-          <p>If a college has no published debt for the selected major, the cell shows "Suppressed for privacy" or "Not reported". CollegeEV does not substitute the college-wide figure. When sorting by debt, colleges without a value appear last in either direction.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="limits-title">
-      <h2 id="limits-title"><span class="index num" aria-hidden="true">07</span> Limits of this comparison</h2>
-      <dl class="caveats">
-        <div>
-          <dt>Federal-aid recipients only</dt>
-          <dd>Earnings cover only graduates who received federal financial aid and were working and not enrolled when earnings were measured. They may not represent all graduates.</dd>
-        </div>
-        <div>
-          <dt>Before aid and taxes</dt>
-          <dd>Costs are before scholarships, grants, and other financial aid. Earnings are before taxes. Payback also ignores debt interest, future tuition increases, and earnings without a degree.</dd>
-        </div>
-        <div>
-          <dt>Default view is institution-level</dt>
-          <dd>"All majors" combines every program at a college. Choosing a major shows that program's earnings instead, but cost stays the college-wide cost and can differ by major and year; check the college's own cost page.</dd>
-        </div>
-        <div>
-          <dt>Privacy suppression and missing data</dt>
-          <dd>College Scorecard adds privacy noise to earnings. Values suppressed for small groups (<code>PS</code>) appear as "Suppressed for privacy"; unavailable values (<code>NA</code>) appear as "Not reported".</dd>
-        </div>
-      </dl>
-    </section>
-
-    <p class="end"><a id="back-to-list" href="/"><span aria-hidden="true">←</span> Back to the college list</a></p>
   </div>
 </BaseLayout>
 
 <style>
   .method { padding-block: var(--space-8) 0; font-size: var(--text-sm); line-height: 1.5; }
-  .back, .end a { color: var(--color-accent); font-weight: var(--weight-semibold); text-decoration: none; display: inline-flex; gap: var(--space-2); align-items: center; min-height: 32px; }
-  .back:hover, .end a:hover { text-decoration: underline; }
+  .back { color: var(--color-accent); font-weight: var(--weight-semibold); text-decoration: none; display: inline-flex; gap: var(--space-2); align-items: center; min-height: 32px; }
+  .back:hover { text-decoration: underline; }
   .heading-row { display: flex; justify-content: space-between; align-items: end; gap: var(--space-8); margin-top: var(--space-4); }
   .thesis { margin-top: var(--space-3); font-size: var(--text-lg); line-height: 1.35; max-width: 640px; letter-spacing: -0.01em; }
   .release { flex: none; display: grid; gap: var(--space-2); text-align: right; }
@@ -229,36 +93,9 @@ const derived = [
   .result-value { display: flex; flex-direction: column; align-items: flex-end; color: var(--color-accent); line-height: 1; }
   .result-value .num { font-size: var(--text-3xl); letter-spacing: var(--tracking-tight); font-weight: var(--weight-medium); }
   .result-value > span:last-child { margin-top: var(--space-1); font-size: var(--text-xs); }
-  .rules { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
-  .rules li { padding-left: var(--space-4); position: relative; }
-  .rules li::before { content: ""; position: absolute; left: 0; top: 0.7em; width: 5px; border-top: 1px solid var(--color-secondary); }
-  .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
-  .derived { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: var(--border); margin-bottom: var(--space-6); }
-  .derived > div { padding: var(--space-3) var(--space-4); }
-  .derived > div:first-child { padding-left: 0; }
-  .derived > div + div { border-left: var(--border); }
-  .derived dt { font-weight: var(--weight-semibold); margin-bottom: var(--space-1); }
-  .derived dd { color: var(--color-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
-  .fields { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: var(--text-xs); }
-  .field-col { width: 22%; }
-  .cohort-col { width: 28%; }
-  .dollar-col { width: 16%; }
-  .fields th, .fields td { padding: var(--space-2) var(--space-3); border-bottom: var(--border); text-align: left; vertical-align: top; }
-  .fields th:first-child { padding-left: 0; }
-  .fields td:last-child, .fields th:last-child { padding-right: 0; }
-  .fields thead th { color: var(--color-secondary); border-top: 1px solid var(--color-ink); border-bottom: 1px solid var(--color-ink); font-weight: var(--weight-semibold); }
-  .fields tbody th { font-weight: var(--weight-regular); }
-  .fields code { font-size: var(--text-xs); }
-  .table-foot { margin-top: var(--space-3); }
-  .caveats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); }
-  .caveats dt { font-weight: var(--weight-semibold); margin-bottom: var(--space-2); }
-  .caveats dd { color: var(--color-secondary); }
-  .end { margin-top: var(--space-8); padding-top: var(--space-6); border-top: var(--border); }
-  .end a { border: 1px solid var(--color-secondary); border-radius: var(--radius); padding: var(--space-2) var(--space-4); min-height: 40px; color: var(--color-ink); }
 
   @media (max-width: 900px) {
     .split { gap: var(--space-6); }
-    .caveats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 720px) {
     .method { padding-top: var(--space-4); }
@@ -268,33 +105,12 @@ const derived = [
     .release { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); text-align: left; margin-top: var(--space-4); }
     .block { margin-top: var(--space-6); padding-top: var(--space-4); }
     .split { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
-    .section-heading { gap: 0 var(--space-4); margin-bottom: var(--space-3); }
     .formula { margin-block: var(--space-4); gap: var(--space-3); }
     .breakdown dt code { display: inline; }
-    .derived { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-4); }
-    .derived > div, .derived > div:first-child {
-      display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-2);
-      padding: var(--space-2) 0; border-left: 0;
-    }
-    .derived > div + div { border-top: var(--border); }
-    .derived dt { font-size: var(--text-xs); margin-bottom: 0; }
-    .fields, .fields tbody { display: block; }
-    .fields colgroup, .fields thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .fields tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px var(--space-3); padding-block: var(--space-2); border-bottom: var(--border); }
-    .fields tbody tr:first-child { border-top: 1px solid var(--color-ink); }
-    .fields th, .fields td { display: block; padding: 0; border: 0; }
-    .fields tbody th { grid-column: 1; font-weight: var(--weight-medium); }
-    .fields td:nth-of-type(1) { grid-column: 2; }
-    .fields td:nth-of-type(2), .fields td:nth-of-type(3) { color: var(--color-secondary); }
-    .fields td:nth-of-type(3) { text-align: right; }
-    .caveats { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   }
   @media (max-width: 360px) {
     .result { gap: var(--space-2); }
     .result .num { font-size: var(--text-xs); }
     .result-value .num { font-size: var(--text-2xl); }
   }
-  .major-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
-  .major-notes > div { display: grid; gap: var(--space-3); align-content: start; }
-  @media (max-width: 720px) { .major-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 </style>
