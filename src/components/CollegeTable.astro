@@ -1,0 +1,84 @@
+---
+import type { College } from "../lib/college.ts";
+import MissingValue from "./MissingValue.astro";
+
+interface Props { colleges: College[]; }
+const { colleges } = Astro.props;
+const ranked = colleges.filter(c => c.paybackInState !== null);
+const max = Math.max(0, ...ranked.map(c => c.paybackInState!));
+const byPayback = [...ranked].sort((a, b) => a.paybackInState! - b.paybackInState!);
+const threshold = byPayback[Math.ceil(byPayback.length * 0.75)]?.paybackInState ?? Infinity;
+const costFields = (c: College) => [
+  "TUITIONFEE_IN", "BOOKSUPPLY",
+  ...(c.livingArrangement === "off-campus" ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"] : ["ROOMBOARD_ON", "OTHEREXPENSE_ON"]),
+  ...(c.livingArrangement === null ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"] : []),
+];
+---
+
+<table class="data-table responsive list-table" id="college-list" role="table">
+  <caption class="sr-only">Colleges ranked by in-state payback, from shortest to longest. Payback is four years of full cost of attendance divided by median graduate earnings.</caption>
+  <colgroup>
+    <col class="col-rank" />
+    <col />
+    <col class="col-earnings" />
+    <col class="col-cost" />
+    <col class="col-payback" />
+  </colgroup>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th scope="col" role="columnheader" class="left">Rank</th>
+      <th scope="col" role="columnheader" class="left">College</th>
+      <th scope="col" role="columnheader">Median earnings</th>
+      <th scope="col" role="columnheader">Annual in-state cost</th>
+      <th scope="col" role="columnheader" aria-sort="ascending">
+        <a class="payback-heading" href="/methodology">Years of median earnings to cover <span class="num">4</span> years of cost</a>
+        <span aria-hidden="true"> ↑</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {colleges.map(c => {
+      const long = c.paybackInState !== null && c.paybackInState >= threshold;
+      const costReasons = costFields(c).map(f => c.missing[f]);
+      const earningsReasons = [c.missing.MD_EARN_WNE_4YR];
+      const width = c.paybackInState === null || max <= 0 ? 0 : Math.max(0, c.paybackInState / max * 100);
+      return (
+        <tr role="row" data-id={c.id}>
+          <td role="cell" class="left num cell-rank">
+            {c.rank !== null ? c.rank : <><span aria-hidden="true">—</span><span class="sr-only">Unranked</span></>}
+          </td>
+          <th role="rowheader" scope="row" class="left cell-college">
+            <span class="college-name">{c.displayName}</span>
+            <span class="college-location">
+              {c.city}, {c.state} · {c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Type not reported"}
+              {c.livingArrangement === "off-campus" && " · Off-campus"}
+            </span>
+            {c.statusNote && <span class="college-location">{c.statusNote}</span>}
+          </th>
+          <td role="cell" class="num cell-earnings">
+            <span class="mobile-detail">Earnings </span>
+            <MissingValue value={c.earnings4yr} reasons={earningsReasons} />
+          </td>
+          <td role="cell" class="num cell-cost">
+            <span class="mobile-detail">Cost </span>
+            <MissingValue value={c.costInState} reasons={costReasons} />
+          </td>
+          <td role="cell" class="cell-payback">
+            {c.paybackInState !== null ? (
+              <span class:list={["payback", { "is-long": long }]} title={long ? "Among the longest quarter of payback periods" : undefined}>
+                <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + width.toFixed(2) + "%"}></span></span>
+                <span class="payback-value num">{c.paybackInState.toFixed(1)}<span class="sr-only"> years</span></span>
+                <span class="mobile-unit" aria-hidden="true">yr</span>
+                {long && <span class="sr-only">, among the longest quarter</span>}
+              </span>
+            ) : (
+              <span class="payback is-missing">
+                <MissingValue value={null} reasons={[...earningsReasons, ...costReasons]} />
+              </span>
+            )}
+          </td>
+        </tr>
+      );
+    })}
+  </tbody>
+</table>

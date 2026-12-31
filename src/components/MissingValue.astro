@@ -1,0 +1,12 @@
+---
+interface Props {
+  value: number | null;
+  reasons?: ("not-reported" | "suppressed" | undefined)[];
+  format?: (value: number) => string;
+}
+const { value, reasons = [], format = (n: number) => "$" + n.toLocaleString("en-US") } = Astro.props;
+const suppressed = reasons.includes("suppressed");
+---
+{value !== null
+  ? <span class="num">{format(value)}</span>
+  : <span class="missing-value" title={suppressed ? "Suppressed for privacy" : "Not reported"}><span class="num" aria-hidden="true">—</span> <span>{suppressed ? "Suppressed for privacy" : "Not reported"}</span></span>}

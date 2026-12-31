@@ -1,0 +1,57 @@
+/* List page */
+.list-table .col-payback { width: 300px; }
+.list-table .col-cost { width: 156px; }
+.list-table .cell-college { font-weight: var(--weight-regular); }
+.list-table .payback-track { width: 152px; }
+.payback-heading { color: inherit; text-decoration: underline; text-decoration-color: var(--color-secondary); text-underline-offset: 4px; }
+.payback-heading:hover { text-decoration-color: currentColor; }
+.mobile-unit { display: none; }
+.missing-value { font-family: var(--font-sans); color: var(--color-secondary); font-size: var(--text-xs); white-space: normal; }
+.site-footer .container { flex-wrap: wrap; }
+.footer-link { white-space: nowrap; color: var(--color-ink); font-weight: var(--weight-semibold); }
+
+@media (max-width: 720px) {
+  .data-table.responsive tbody tr {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+  .data-table.responsive .list-table { width: 100%; }
+  .data-table.responsive tbody .cell-college { display: block; padding: 0; border: 0; width: auto !important; min-width: 0; }
+  .list-table tbody { border-top: 0; }
+
+  .data-table.responsive .cell-payback,
+  .data-table.responsive .cell-payback .payback:not(.is-missing) {
+    display: contents;
+  }
+  .data-table.responsive .cell-payback > .payback .payback-value {
+    grid-column: 3;
+    grid-row: 1 / 2;
+    justify-self: end;
+    align-self: start;
+    font-size: var(--text-xl);
+    line-height: 24px;
+    color: inherit;
+  }
+  .data-table.responsive .cell-payback > .payback .payback-track {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    width: 100%;
+    height: 3px;
+    margin-top: var(--space-1);
+  }
+  .data-table.responsive .cell-payback .payback.is-missing {
+    justify-self: end;
+    grid-column: 3;
+    grid-row: 1;
+    max-width: 112px;
+    text-align: right;
+  }
+  .data-table.responsive .cell-earnings { grid-column: 2; white-space: nowrap; }
+  .data-table.responsive .cell-cost { grid-column: 3; text-align: right; white-space: nowrap; }
+  .mobile-unit { display: none; }
+  .site-footer { margin-top: var(--space-8); }
+}
+
+@media (max-width: 360px) {
+  .data-table.responsive tbody tr { column-gap: var(--space-1); }
+}

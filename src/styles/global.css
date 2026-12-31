@@ -36,6 +36,7 @@
   --color-accent: #0a7450;
   --color-on-accent: #ffffff;
   --color-long: #a13d38;
+  --color-track: #e7e5dc;
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
@@ -80,6 +81,7 @@
     --color-accent: #55d6a0;
     --color-on-accent: #111111;
     --color-long: #ee8c82;
+    --color-track: #2d2d29;
   }
 }
 
@@ -153,7 +155,7 @@ strong, b { font-weight: var(--weight-semibold); }
 }
 .wordmark-mark { display: block; width: 20px; height: 20px; color: var(--color-accent); }
 .site-header-note { color: var(--color-secondary); font-size: var(--text-sm); }
-.site-footer { margin-top: var(--space-16); border-top: var(--border); }
+.site-footer { margin-top: var(--space-12); border-top: var(--border); }
 .site-footer .container { min-height: 64px; padding-block: var(--space-4); color: var(--color-secondary); font-size: var(--text-sm); }
 
 .hero {
@@ -237,7 +239,7 @@ strong, b { font-weight: var(--weight-semibold); }
   .data-table .college-location { display: inline; margin-left: var(--space-2); }
 }
 .payback { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); color: var(--color-accent); }
-.payback-track { display: block; width: 128px; height: 6px; }
+.payback-track { display: block; width: 128px; height: 6px; background: var(--color-track); }
 .payback-bar { display: block; height: 100%; background: currentColor; }
 .payback-value { min-width: 3ch; text-align: right; font-weight: var(--weight-medium); }
 .payback.is-long { color: var(--color-long); }

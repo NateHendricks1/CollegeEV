@@ -1,5 +1,9 @@
 ---
 import "../styles/global.css";
+import "../styles/list.css";
+import meta from "../../data/meta.json";
+
+const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
 
 interface Props {
   title?: string;
@@ -48,7 +52,8 @@ const {
       </main>
       <footer class="site-footer">
         <div class="container">
-          <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>.</p>
+          <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>, released <time class="num" datetime={meta.releaseDate}>{releaseDate}</time>.</p>
+          <a class="footer-link" href="/methodology">Methodology</a>
         </div>
       </footer>
     </div>
