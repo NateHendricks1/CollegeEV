@@ -15,6 +15,8 @@ export type College = {
   outOfStateRank: number | null;
 
   earnings4yr: NullableNumber;
+  /** Median federal debt of completers who borrowed (GRAD_DEBT_MDN). Context only; not used in payback or rank. */
+  medianDebt: NullableNumber;
   tuitionInState: NullableNumber;
   tuitionOutOfState: NullableNumber;
   books: NullableNumber;

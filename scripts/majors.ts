@@ -129,6 +129,9 @@ interface Program {
   earnings: number | null;
   count: number | null;
   reason?: Reason;
+  debt: number | null;
+  debtCount: number | null;
+  debtReason?: Reason;
 }
 
 export async function buildMajors(options: {
@@ -140,7 +143,7 @@ export async function buildMajors(options: {
   const wanted = new Set(options.ids.map(String));
   const rows = readObjects(
     readFileSync(file.csvPath, "utf8"),
-    ["UNITID", "CIPCODE", "CIPDESC", "CREDLEV", "EARN_MDN_4YR", "EARN_COUNT_WNE_4YR"],
+    ["UNITID", "CIPCODE", "CIPDESC", "CREDLEV", "EARN_MDN_4YR", "EARN_COUNT_WNE_4YR", "DEBT_ALL_STGP_EVAL_MDN", "DEBT_ALL_STGP_EVAL_N"],
     r => r.CREDLEV === "3" && wanted.has(r.UNITID!),
   );
 
@@ -150,12 +153,19 @@ export async function buildMajors(options: {
     const id = Number(r.UNITID);
     const cip = r.CIPCODE!.padStart(4, "0");
     const raw = r.EARN_MDN_4YR!.trim();
+    const debtRaw = r.DEBT_ALL_STGP_EVAL_MDN!.trim();
+    const debt = /^\d+(\.\d+)?$/.test(debtRaw) ? Number(debtRaw) : null;
+    const debtData = {
+      debt,
+      debtCount: debt !== null && /^\d+$/.test(r.DEBT_ALL_STGP_EVAL_N!.trim()) ? Number(r.DEBT_ALL_STGP_EVAL_N) : null,
+      ...(debt === null ? { debtReason: (debtRaw === "PS" ? "suppressed" : "not-reported") as Reason } : {}),
+    };
     let program: Program;
     if (/^\d+(\.\d+)?$/.test(raw)) {
       const count = /^\d+$/.test(r.EARN_COUNT_WNE_4YR!.trim()) ? Number(r.EARN_COUNT_WNE_4YR) : null;
-      program = { earnings: Number(raw), count };
+      program = { earnings: Number(raw), count, ...debtData };
     } else {
-      program = { earnings: null, count: null, reason: raw === "PS" ? "suppressed" : "not-reported" };
+      program = { earnings: null, count: null, reason: raw === "PS" ? "suppressed" : "not-reported", ...debtData };
     }
     if (!programs.has(id)) programs.set(id, new Map());
     const byCip = programs.get(id)!;
@@ -167,12 +177,33 @@ export async function buildMajors(options: {
   const majors = majorDefs.map(def => {
     const earnings: (number | null)[] = [];
     const missing: (Reason | null)[] = [];
+    const debt: (number | null)[] = [];
+    const debtMissing: (Reason | null)[] = [];
     for (const id of ids) {
       const byCip = programs.get(id);
       const matches = byCip
         ? [...byCip.entries()].filter(([cip]) => def.kind === "major" ? def.cips.includes(cip) : def.cips.includes(cip.slice(0, 2)))
         : [];
       const usable = matches.filter(([, p]) => p.earnings !== null);
+      // Debt uses the same rules, weighted by each program's federal loan borrowers.
+      const debtUsable = matches.map(([, p]) => p).filter(p => p.debt !== null);
+      if (debtUsable.length === 0) {
+        debt.push(null);
+        debtMissing.push(matches.some(([, p]) => p.debtReason === "suppressed") ? "suppressed" : "not-reported");
+      } else {
+        if (def.kind === "major") {
+          debt.push(debtUsable[0]!.debt);
+        } else {
+          let weighted = 0, weight = 0;
+          for (const p of debtUsable) {
+            const w = p.debtCount && p.debtCount > 0 ? p.debtCount : 0;
+            weighted += p.debt! * w;
+            weight += w;
+          }
+          debt.push(weight > 0 ? Math.round(weighted / weight) : Math.round(debtUsable.reduce((s, p) => s + p.debt!, 0) / debtUsable.length));
+        }
+        debtMissing.push(null);
+      }
       if (usable.length === 0) {
         earnings.push(null);
         missing.push(matches.some(([, p]) => p.reason === "suppressed") ? "suppressed" : "not-reported");
@@ -192,7 +223,7 @@ export async function buildMajors(options: {
       }
       missing.push(null);
     }
-    return { id: def.id, name: def.name, kind: def.kind, area: def.area, cips: def.cips, earnings, missing };
+    return { id: def.id, name: def.name, kind: def.kind, area: def.area, cips: def.cips, earnings, missing, debt, debtMissing };
   });
 
   const output = {
@@ -202,6 +233,8 @@ export async function buildMajors(options: {
     releaseDate: file.releaseDate,
     field: "EARN_MDN_4YR",
     weightField: "EARN_COUNT_WNE_4YR",
+    debtField: "DEBT_ALL_STGP_EVAL_MDN",
+    debtWeightField: "DEBT_ALL_STGP_EVAL_N",
     credentialLevel: 3,
     ids,
     majors,
@@ -222,6 +255,12 @@ export async function buildMajors(options: {
     console.log(kind === "major" ? "-- Specific majors" : "-- Broad areas");
     coverage.filter(c => c.kind === kind).sort((a, b) => b.withData - a.withData)
       .forEach(c => console.log(String(c.withData).padStart(3) + "  suppressed " + String(c.suppressed).padStart(2) + "  not offered " + String(c.notReported).padStart(2) + "  " + c.name));
+  }
+  console.log("\nMajor debt coverage (colleges with a non-suppressed DEBT_ALL_STGP_EVAL_MDN, bachelor's):");
+  for (const m of majors) {
+    console.log(String(m.debt.filter(v => v !== null).length).padStart(3) + "  suppressed " +
+      String(m.debtMissing.filter(v => v === "suppressed").length).padStart(2) + "  not reported " +
+      String(m.debtMissing.filter(v => v === "not-reported").length).padStart(2) + "  " + m.kind + "  " + m.name);
   }
   return output;
 }

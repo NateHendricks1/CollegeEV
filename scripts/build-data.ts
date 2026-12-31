@@ -45,7 +45,7 @@ for (const school of schools) {
 
 const identifiers = ["UNITID", "INSTNM", "CITY", "STABBR", "CONTROL", "CURROPER"] as const;
 const valueFields = [
-  "MD_EARN_WNE_4YR", "TUITIONFEE_IN", "TUITIONFEE_OUT", "BOOKSUPPLY",
+  "MD_EARN_WNE_4YR", "GRAD_DEBT_MDN", "TUITIONFEE_IN", "TUITIONFEE_OUT", "BOOKSUPPLY",
   "ROOMBOARD_ON", "OTHEREXPENSE_ON", "ROOMBOARD_OFF", "OTHEREXPENSE_OFF",
 ] as const;
 type ValueField = typeof valueFields[number];
@@ -104,6 +104,7 @@ const colleges: College[] = schools.map((school) => {
   else missing.CONTROL = controlRaw === "PS" ? "suppressed" : "not-reported";
 
   const earnings4yr = value("MD_EARN_WNE_4YR");
+  const medianDebt = value("GRAD_DEBT_MDN");
   const tuitionInState = value("TUITIONFEE_IN");
   const tuitionOutOfState = value("TUITIONFEE_OUT");
   const books = value("BOOKSUPPLY");
@@ -152,6 +153,7 @@ const colleges: College[] = schools.map((school) => {
     inStateRank: null,
     outOfStateRank: null,
     earnings4yr,
+    medianDebt,
     tuitionInState,
     tuitionOutOfState,
     books,
@@ -205,6 +207,17 @@ const identifierDescriptions = {
   STABBR: "State",
   CONTROL: "Institution control: 1 public, 2 private nonprofit, 3 private for-profit",
 };
+const programDebt = {
+  field: "DEBT_ALL_STGP_EVAL_MDN",
+  weightField: "DEBT_ALL_STGP_EVAL_N",
+  description: "Median Stafford and Grad PLUS loan debt disbursed at this institution, bachelor's completers",
+  cohort: "AY2022-23 and AY2023-24 completers",
+  measured: "At completion",
+  dollarBasis: "Not specified by College Scorecard",
+  federalLoansOnly: true,
+  note: "Federal Direct Subsidized and Unsubsidized Loans and Grad PLUS loans at this institution. Excludes Parent PLUS, Perkins and private loans, and interest. Only graduates who borrowed federal loans.",
+};
+
 const meta = {
   source: "U.S. Department of Education College Scorecard",
   sourceUrl: "https://collegescorecard.ed.gov/data/",
@@ -212,12 +225,21 @@ const meta = {
   downloadUrl: file.url,
   releaseDate: file.releaseDate,
   dictionaryUrl,
+  programDebt,
   fields: {
     MD_EARN_WNE_4YR: {
       description: "Median earnings of graduates working and not enrolled 4 years after completion",
       cohort: "AY2017-18 and AY2018-19 completers",
       measured: "CY2022 and CY2023",
       dollarBasis: "2024 dollars",
+    },
+    GRAD_DEBT_MDN: {
+      description: "The median debt for students who have completed",
+      cohort: "FY2024 and FY2025 completers",
+      measured: "At separation from the college",
+      dollarBasis: "Not specified by College Scorecard",
+      federalLoansOnly: true,
+      note: "Median cumulative undergraduate federal loans accumulated at this college, among completers who borrowed federal loans. Excludes Parent PLUS, Perkins and private loans. Completers without federal loans are not included.",
     },
     ...Object.fromEntries(Object.entries(costDefinitions).map(([field, description]) => [
       field, { description, cohort: "AY2025-26", dollarBasis: "2025-26 dollars" },

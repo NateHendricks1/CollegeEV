@@ -5,12 +5,30 @@
   "downloadUrl": "https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip",
   "releaseDate": "2026-11-02",
   "dictionaryUrl": "https://collegescorecard.ed.gov/files/CollegeScorecardDataDictionary.xlsx",
+  "programDebt": {
+    "field": "DEBT_ALL_STGP_EVAL_MDN",
+    "weightField": "DEBT_ALL_STGP_EVAL_N",
+    "description": "Median Stafford and Grad PLUS loan debt disbursed at this institution, bachelor's completers",
+    "cohort": "AY2022-23 and AY2023-24 completers",
+    "measured": "At completion",
+    "dollarBasis": "Not specified by College Scorecard",
+    "federalLoansOnly": true,
+    "note": "Federal Direct Subsidized and Unsubsidized Loans and Grad PLUS loans at this institution. Excludes Parent PLUS, Perkins and private loans, and interest. Only graduates who borrowed federal loans."
+  },
   "fields": {
     "MD_EARN_WNE_4YR": {
       "description": "Median earnings of graduates working and not enrolled 4 years after completion",
       "cohort": "AY2017-18 and AY2018-19 completers",
       "measured": "CY2022 and CY2023",
       "dollarBasis": "2024 dollars"
+    },
+    "GRAD_DEBT_MDN": {
+      "description": "The median debt for students who have completed",
+      "cohort": "FY2024 and FY2025 completers",
+      "measured": "At separation from the college",
+      "dollarBasis": "Not specified by College Scorecard",
+      "federalLoansOnly": true,
+      "note": "Median cumulative undergraduate federal loans accumulated at this college, among completers who borrowed federal loans. Excludes Parent PLUS, Perkins and private loans. Completers without federal loans are not included."
     },
     "TUITIONFEE_IN": {
       "description": "In-state tuition and fees",
