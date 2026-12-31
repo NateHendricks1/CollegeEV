@@ -35,6 +35,9 @@ const app = document.querySelector<HTMLElement>(".compare-app");
 if (source && app) {
   const colleges = JSON.parse(source.textContent || "[]") as Listed[];
   const bySlug = new Map(colleges.map(c => [c.slug, c]));
+  // Penn State University Park was renamed Penn State University. Old shared comparison URLs still resolve.
+  const pennState = colleges.find(c => c.id === 214777);
+  if (pennState) bySlug.set("penn-state-university-park", pennState);
   const search = document.getElementById("compare-search") as HTMLInputElement;
   const majorSelect = document.getElementById("compare-major") as HTMLSelectElement;
   const limitNote = document.getElementById("compare-limit") as HTMLParagraphElement;
