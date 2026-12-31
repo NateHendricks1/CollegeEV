@@ -80,10 +80,27 @@ const areas: [string, string, string[]][] = [
   ["security", "Homeland Security & Criminal Justice", ["43"]],
 ];
 
+const areaSlugs = new Set(areas.map(([id]) => id));
+
+// Broad areas: area-<slug> (area-psychology). Specific majors: the slug of their name (computer-science).
+// A specific major whose slug was previously shared with a broad area gets major-<slug> (major-psychology),
+// leaving the old ambiguous URL free to resolve to the broad area (see src/lib/major-ids.ts).
 export const majorDefs: MajorDef[] = [
-  ...areas.map(([id, name, cips]) => ({ id, name, kind: "area" as const, area: id, cips })),
-  ...specific.map(([cip, name, area]) => ({ id: slug(name), name, kind: "major" as const, area, cips: [cip] })),
+  ...areas.map(([id, name, cips]) => ({ id: "area-" + id, name, kind: "area" as const, area: "area-" + id, cips })),
+  ...specific.map(([cip, name, area]) => {
+    const id = slug(name);
+    return { id: areaSlugs.has(id) ? "major-" + id : id, name, kind: "major" as const, area: "area-" + area, cips: [cip] };
+  }),
 ];
+
+{
+  const seen = new Set<string>();
+  for (const def of majorDefs) {
+    if (seen.has(def.id) || areaSlugs.has(def.id)) throw new Error("Duplicate or legacy major id: " + def.id);
+    seen.add(def.id);
+    if (!seen.has(def.area)) throw new Error("Unknown area for major: " + def.id);
+  }
+}
 
 function slug(name: string): string {
   return name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

@@ -1,6 +1,6 @@
 import { createCombobox, normalizeText, type ComboboxOption } from "./combobox.ts";
 
-// Keyed by display name: some specific majors and broad areas share an id.
+// Keyed by display name so the same alias list can serve both a specific major and a broad area.
 const aliases: Record<string, string[]> = {
   "Computer Science": ["cs", "comp sci", "compsci", "coding", "programming"],
   "Computer & Information Sciences": ["it", "information technology", "information systems"],
@@ -45,7 +45,7 @@ const clean = (s: string) => normalizeText(s).replace(/[.,]/g, "").replace(/\s+/
 function filterMajors(options: ComboboxOption[], query: string): ComboboxOption[] {
   const q = clean(query);
   if (!q) return options;
-  const terms = q.split(" ");
+  const terms = q.split(" ").filter(t => t !== "&");
   return options.filter(o => {
     const name = clean(o.label);
     if (!o.group) return name.includes(q);
@@ -71,14 +71,13 @@ export interface MajorSelect {
 }
 
 export function enhanceMajorSelect(select: HTMLSelectElement, load: () => unknown): MajorSelect {
-  const nativeOptions = [...select.options].map((o, index) => {
+  const nativeOptions = [...select.options].map(o => {
     const area = o.dataset.kind === "area";
     return {
-      id: String(index),
+      id: o.value,
       value: o.value,
       label: o.textContent!.trim(),
       group: o.value === "" ? undefined : area ? "Broad areas" : "Majors",
-      index,
     };
   });
   const unique = nativeOptions;
@@ -130,7 +129,7 @@ export function enhanceMajorSelect(select: HTMLSelectElement, load: () => unknow
   const label = document.querySelector<HTMLLabelElement>('label[for="' + select.id + '"]');
   if (label) label.htmlFor = input.id;
 
-  const current = () => options.find(o => o.index === select.selectedIndex);
+  const current = () => options.find(o => o.value === select.value);
   const selectedText = () => current()?.label ?? "All majors";
 
   function position() {
@@ -163,11 +162,10 @@ export function enhanceMajorSelect(select: HTMLSelectElement, load: () => unknow
     combobox.refresh();
   }
 
-  function setValue(index: number) {
-    const value = select.options[index]!.value;
+  function setValue(value: string) {
     const changed = select.value !== value;
     previous = value;
-    select.selectedIndex = index;
+    select.value = value;
     clear.hidden = value === "";
     chevron.hidden = value !== "";
     if (changed) select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -189,15 +187,15 @@ export function enhanceMajorSelect(select: HTMLSelectElement, load: () => unknow
       position();
     },
     onSelect: o => {
-      const found = options.find(x => x.id === o.id);
-      if (found) setValue(found.index);
+      const found = options.find(x => x.value === o.id);
+      if (found) setValue(found.value);
     },
   });
 
   input.addEventListener("focus", () => { load(); });
   clear.addEventListener("pointerdown", e => e.preventDefault());
   clear.addEventListener("click", () => {
-    setValue(0);
+    setValue("");
     combobox.close();
     // Return focus without reopening the dropdown.
     restoringFocus = true;

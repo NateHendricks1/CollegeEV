@@ -1,6 +1,7 @@
 import type { College } from "../lib/college.ts";
 import { createCombobox } from "./combobox.ts";
 import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
+import { readMajorParam } from "../lib/major-ids.ts";
 
 type Residency = "in" | "out";
 type Reason = "suppressed" | "not-reported";
@@ -68,7 +69,7 @@ if (source && app) {
     }
     selected = next;
     res = p.get("res") === "in" ? "in" : "out";
-    majorId = p.get("major") || "";
+    majorId = readMajorParam(p);
   }
 
   function writeURL() {

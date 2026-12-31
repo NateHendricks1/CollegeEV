@@ -1,5 +1,6 @@
 import type { College } from "../lib/college.ts";
 import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
+import { readMajorParam } from "../lib/major-ids.ts";
 
 type Residency = "in" | "out";
 type Sort = "payback" | "earnings" | "cost" | "debt";
@@ -104,7 +105,7 @@ if (source && table) {
       type: typeParam === "public" || typeParam === "private" ? typeParam : "all",
       state: validStates.has(st) ? st : "",
       q: p.get("q") || "",
-      major: p.get("major") || "",
+      major: readMajorParam(p),
     };
   }
 
