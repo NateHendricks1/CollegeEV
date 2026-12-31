@@ -3,6 +3,13 @@ import { createCombobox } from "./combobox.ts";
 import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
 import { readMajorParam } from "../lib/major-ids.ts";
 
+const DEFAULT_COMPARE: readonly string[] = [
+  "mit",
+  "stanford-university",
+  // TODO: Replace Georgia Tech once UT Dallas (not currently among the 100 colleges) is added, or choose another third college.
+  "georgia-tech",
+];
+
 type Residency = "in" | "out";
 type Reason = "suppressed" | "not-reported";
 type Listed = College & { slug: string };
@@ -39,6 +46,7 @@ if (source && app) {
   const money = (n: number) => "$" + n.toLocaleString("en-US");
 
   let selected: Listed[] = [];
+  let usingDefault = true;
   let res: Residency = "out";
   let majorId = "";
   let majorData: MajorData | null = null;
@@ -61,7 +69,8 @@ if (source && app) {
 
   function readURL() {
     const p = new URLSearchParams(window.location.search);
-    const slugs = (p.get("c") || "").split(",").map(s => s.trim()).filter(Boolean);
+    usingDefault = !p.has("c");
+    const slugs = usingDefault ? [...DEFAULT_COMPARE] : (p.get("c") || "").split(",").map(s => s.trim()).filter(Boolean);
     const next: Listed[] = [];
     for (const slug of slugs) {
       const college = bySlug.get(slug);
@@ -74,7 +83,8 @@ if (source && app) {
 
   function writeURL() {
     const p = new URLSearchParams();
-    if (selected.length) p.set("c", selected.map(c => c.slug).join(","));
+    // An empty c= records that the visitor removed every college; no c= loads the default comparison.
+    if (!usingDefault) p.set("c", selected.map(c => c.slug).join(","));
     if (res === "in") p.set("res", "in");
     if (majorId) p.set("major", majorId);
     const query = p.toString();
@@ -221,6 +231,7 @@ if (source && app) {
       remove.setAttribute("aria-label", "Remove " + c.displayName);
       remove.addEventListener("click", () => {
         selected = selected.filter(x => x.slug !== c.slug);
+        usingDefault = false;
         writeURL();
         render();
         search.focus();
@@ -340,6 +351,7 @@ if (source && app) {
       const c = byId.get(option.id);
       if (!c || selected.length >= 3 || selected.some(s => s.slug === c.slug)) return;
       selected = [...selected, c];
+      usingDefault = false;
       writeURL();
       render();
       if (selected.length < 3) search.focus();
@@ -366,6 +378,7 @@ if (source && app) {
   document.querySelectorAll<HTMLButtonElement>("[data-suggest]").forEach(button => {
     button.addEventListener("click", () => {
       selected = (button.dataset.suggest || "").split(",").map(slug => bySlug.get(slug)).filter((c): c is Listed => !!c).slice(0, 3);
+      usingDefault = false;
       writeURL();
       render();
     });
