@@ -1,5 +1,6 @@
 import type { College } from "../lib/college.ts";
 import { createCombobox } from "./combobox.ts";
+import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
 
 type Residency = "in" | "out";
 type Reason = "suppressed" | "not-reported";
@@ -182,6 +183,7 @@ if (source && app) {
     search.placeholder = full ? "Three colleges selected" : "Search by name";
     for (const b of residencyButtons) b.setAttribute("aria-pressed", String(b.dataset.residency === res));
     if (majorSelect.value !== majorId) majorSelect.value = majorId;
+    majorPicker?.sync();
 
     const waiting = !!majorId && !majorData;
     if (waiting) {
@@ -352,6 +354,7 @@ if (source && app) {
   }
 
   majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
+  const majorPicker: MajorSelect = enhanceMajorSelect(majorSelect, loadMajors);
   majorSelect.addEventListener("change", () => {
     majorId = majorSelect.value;
     writeURL();
