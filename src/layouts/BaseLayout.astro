@@ -74,6 +74,10 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
             </svg>
             CollegeEV
           </a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/" aria-current={path === "/" ? "page" : undefined}>The List</a>
+            <a href="/compare/" aria-current={path.startsWith("/compare") ? "page" : undefined}>Compare</a>
+          </nav>
           {context && <span class="site-header-note">{context}</span>}
         </div>
       </header>
