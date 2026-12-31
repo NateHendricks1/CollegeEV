@@ -150,8 +150,27 @@ const derived = [
       </div>
     </section>
 
+    <section class="block" aria-labelledby="debt-title">
+      <div class="section-heading">
+        <h2 id="debt-title"><span class="index num" aria-hidden="true">06</span> Median debt</h2>
+      </div>
+      <div class="major-notes">
+        <div>
+          <p><strong>Debt is context only.</strong> It is not part of payback or rank. You can sort the list by debt; the rank numbers still reflect payback.</p>
+          <p><code>GRAD_DEBT_MDN</code>: <Nums text={"median cumulative undergraduate federal loan debt accumulated at this college for " + meta.fields.GRAD_DEBT_MDN.cohort + " (October 2023 through September 2025). Debt is measured when the student leaves the college."} /></p>
+          <p>Federal loans only. This excludes private, state and institutional loans, Parent PLUS loans and Perkins loans, as well as loans from other colleges. The median includes only completers who borrowed federal loans; graduates who borrowed nothing are not counted as zero.</p>
+          <p>College Scorecard does not specify a dollar year or inflation adjustment for debt. CollegeEV shows the published amounts without adjustment.</p>
+        </div>
+        <div>
+          <p><code>{meta.programDebt.field}</code>: when a major is selected, the column shows the <Nums text={"median federal student loan debt for that bachelor's program, covering " + meta.programDebt.cohort + ". Like the college-wide figure, it counts loans disbursed at this institution and excludes Parent PLUS and private loans. Student loan amounts do not include interest."} /></p>
+          <p><strong>Broad areas</strong> use the average of the area's program median debts, weighted by the number of federal loan borrowers in each program (<code>{meta.programDebt.weightField}</code>), rounded to the nearest dollar. Programs with suppressed or missing debt are left out. A program whose borrower count is suppressed is also left out when other programs have counts; if no program in the area has a published count, the average gives each published program equal weight.</p>
+          <p>If a college has no published debt for the selected major, the cell shows "Suppressed for privacy" or "Not reported". CollegeEV does not substitute the college-wide figure. When sorting by debt, colleges without a value appear last in either direction.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="block" aria-labelledby="limits-title">
-      <h2 id="limits-title"><span class="index num" aria-hidden="true">06</span> Limits of this comparison</h2>
+      <h2 id="limits-title"><span class="index num" aria-hidden="true">07</span> Limits of this comparison</h2>
       <dl class="caveats">
         <div>
           <dt>Federal-aid recipients only</dt>
