@@ -14,6 +14,10 @@ npm run build
 
 Run `npm run preview` to serve the built site locally.
 
+## Data
+
+Run `npm run data` to regenerate `data/colleges.json` and `data/meta.json` from the U.S. Department of Education College Scorecard bulk download. This requires the `unzip` command. Downloads are cached outside the repository in `~/.cache/collegeev` (or `COLLEGEEV_CACHE_DIR`). Use `npm run data -- --refresh` to download again, or `npm run data -- /path/to/Most-Recent-Cohorts-Institution_MMDDYYYY.zip` to use a local file. Normal site builds use the committed JSON.
+
 ## Deployment
 
 Cloudflare Pages settings:

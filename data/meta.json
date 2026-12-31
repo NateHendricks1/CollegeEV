@@ -1,0 +1,81 @@
+{
+  "source": "U.S. Department of Education College Scorecard",
+  "sourceUrl": "https://collegescorecard.ed.gov/data/",
+  "fileName": "Most-Recent-Cohorts-Institution_11022026.zip",
+  "downloadUrl": "https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip",
+  "releaseDate": "2026-11-02",
+  "dictionaryUrl": "https://collegescorecard.ed.gov/files/CollegeScorecardDataDictionary.xlsx",
+  "fields": {
+    "MD_EARN_WNE_4YR": {
+      "description": "Median earnings of graduates working and not enrolled 4 years after completion",
+      "cohort": "AY2017-18 and AY2018-19 completers",
+      "measured": "CY2022 and CY2023",
+      "dollarBasis": "2024 dollars"
+    },
+    "TUITIONFEE_IN": {
+      "description": "In-state tuition and fees",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "TUITIONFEE_OUT": {
+      "description": "Out-of-state tuition and fees",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "BOOKSUPPLY": {
+      "description": "Estimated books and supplies",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "ROOMBOARD_ON": {
+      "description": "On-campus room and board",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "OTHEREXPENSE_ON": {
+      "description": "On-campus other expenses",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "ROOMBOARD_OFF": {
+      "description": "Off-campus room and board (fallback)",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "OTHEREXPENSE_OFF": {
+      "description": "Off-campus other expenses (fallback)",
+      "cohort": "AY2025-26",
+      "dollarBasis": "2025-26 dollars"
+    },
+    "UNITID": {
+      "description": "Institution ID",
+      "cohort": "AY2025-26",
+      "dollarBasis": null
+    },
+    "INSTNM": {
+      "description": "Institution name",
+      "cohort": "AY2025-26",
+      "dollarBasis": null
+    },
+    "CITY": {
+      "description": "City",
+      "cohort": "AY2025-26",
+      "dollarBasis": null
+    },
+    "STABBR": {
+      "description": "State",
+      "cohort": "AY2025-26",
+      "dollarBasis": null
+    },
+    "CONTROL": {
+      "description": "Institution control: 1 public, 2 private nonprofit, 3 private for-profit",
+      "cohort": "AY2025-26",
+      "dollarBasis": null
+    },
+    "CURROPER": {
+      "description": "Currently operating institution",
+      "cohort": "PEPS as of 2026-08-27",
+      "dollarBasis": null
+    }
+  }
+}
