@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fetchScorecard } from "./fetch-scorecard.ts";
 import { readObjects } from "./csv.ts";
+import { buildMajors } from "./majors.ts";
 import type { College } from "../src/lib/college.ts";
 
 const args = process.argv.slice(2);
@@ -253,3 +254,9 @@ colleges.filter((c) => c.rank !== null).slice(-5).forEach((c) => console.log(lin
 const unranked = colleges.filter((c) => c.rank === null);
 console.log("Unranked (out-of-state): " + unranked.length);
 unranked.forEach((c) => console.log(line(c)));
+
+await buildMajors({
+  ids: colleges.map((c) => c.id),
+  refresh: args.includes("--refresh"),
+  outPath: new URL("public/data/majors.json", root).pathname,
+});
