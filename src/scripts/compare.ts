@@ -6,8 +6,7 @@ import { readMajorParam } from "../lib/major-ids.ts";
 const DEFAULT_COMPARE: readonly string[] = [
   "mit",
   "stanford-university",
-  // TODO: Replace Georgia Tech once UT Dallas (not currently among the 100 colleges) is added, or choose another third college.
-  "georgia-tech",
+  "ut-dallas",
 ];
 
 type Residency = "in" | "out";
