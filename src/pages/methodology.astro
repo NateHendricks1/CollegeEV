@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Nums from "../components/Nums.astro";
 import data from "../../data/colleges.json";
 import meta from "../../data/meta.json";
+import majorData from "../../public/data/majors.json";
 import type { College } from "../lib/college.ts";
 
 interface Field {
@@ -130,8 +131,27 @@ const derived = [
       <p class="note table-foot">AY is an academic year; CY is a calendar year. <Nums text={"Costs and earnings are in different dollar years; CollegeEV does not adjust them further."} /> The current operating status is used only to flag institutions.</p>
     </section>
 
+    <section class="block" aria-labelledby="majors-title">
+      <div class="section-heading">
+        <h2 id="majors-title"><span class="index num" aria-hidden="true">05</span> Earnings by major</h2>
+        <p class="note"><a href={majorData.downloadUrl}>{majorData.fileName}</a></p>
+      </div>
+      <div class="major-notes">
+        <div>
+          <p>Choosing a major replaces the earnings column with that program's median earnings, then recalculates payback and rank. Cost does not change by major. "All majors" uses the institution-wide median.</p>
+          <p><Nums text={"Program earnings come from " + majorData.field + ", the median earnings of bachelor's graduates (credential level " + majorData.credentialLevel + ") working and not enrolled 4 years after completion. The cohort is AY2017-18 and AY2018-19 completers, measured in CY2022 and CY2023, in 2024 dollars: the same cohort, measurement years, and dollar year as the institution-wide earnings."} /></p>
+          <p><Nums text={"Programs are identified by 4-digit Classification of Instructional Programs (CIP) codes. The Major menu lists " + majorData.majors.filter(m => m.kind === "major").length + " specific majors, each with published earnings for at least 40 of the " + colleges.length + " colleges, grouped under " + majorData.majors.filter(m => m.kind === "area").length + " broad areas."} /></p>
+        </div>
+        <div>
+          <p><strong>Broad areas</strong> combine every bachelor's program in a 2-digit CIP family, or a small group of families. Scorecard does not publish a median for a group of programs, and a median of medians would ignore program size. Each broad-area figure is instead the average of the area's program medians, weighted by the number of graduates working and not enrolled in each program (<code>{majorData.weightField}</code>), rounded to the nearest dollar.</p>
+          <p>Programs with suppressed or missing earnings are left out of that average. A college is unranked for a major or area when it has no published earnings for it, either because the value is suppressed for privacy or because the program is not listed. Unranked colleges stay in the list after the ranked ones.</p>
+          <p>Like institution-wide earnings, program earnings cover federally aided graduates only and are reported for the field of study, not for individual concentrations.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="block" aria-labelledby="limits-title">
-      <h2 id="limits-title"><span class="index num" aria-hidden="true">05</span> Limits of this comparison</h2>
+      <h2 id="limits-title"><span class="index num" aria-hidden="true">06</span> Limits of this comparison</h2>
       <dl class="caveats">
         <div>
           <dt>Federal-aid recipients only</dt>
@@ -142,8 +162,8 @@ const derived = [
           <dd>Costs are before scholarships, grants, and other financial aid. Earnings are before taxes. Payback also ignores debt interest, future tuition increases, and earnings without a degree.</dd>
         </div>
         <div>
-          <dt>Institution-level, not by major</dt>
-          <dd>Earnings combine all programs at a college. Your earnings and costs can differ substantially by major and year; check the college's own cost page.</dd>
+          <dt>Default view is institution-level</dt>
+          <dd>"All majors" combines every program at a college. Choosing a major shows that program's earnings instead, but cost stays the college-wide cost and can differ by major and year; check the college's own cost page.</dd>
         </div>
         <div>
           <dt>Privacy suppression and missing data</dt>
@@ -255,4 +275,7 @@ const derived = [
     .result .num { font-size: var(--text-xs); }
     .result-value .num { font-size: var(--text-2xl); }
   }
+  .major-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+  .major-notes > div { display: grid; gap: var(--space-3); align-content: start; }
+  @media (max-width: 720px) { .major-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 </style>
