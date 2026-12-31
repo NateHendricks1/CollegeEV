@@ -22,6 +22,7 @@ const costFields = (c: College) => [
     <col />
     <col class="col-earnings" />
     <col class="col-cost" />
+    <col class="col-debt" />
     <col class="col-payback" />
   </colgroup>
   <thead role="rowgroup">
@@ -35,6 +36,10 @@ const costFields = (c: College) => [
       <th scope="col" role="columnheader">
         <span data-static>Annual out-of-state cost</span>
         <button class="sort-button" type="button" data-sort="cost" data-enhanced hidden><span id="cost-heading-label">Annual out-of-state cost</span> <span class="sort-arrow" aria-hidden="true"></span></button>
+      </th>
+      <th scope="col" role="columnheader" class="debt-heading">
+        <span data-static>Median debt</span>
+        <button class="sort-button" type="button" data-sort="debt" aria-describedby="debt-definition" data-enhanced hidden><span id="debt-heading-label">Median debt</span> <span class="sort-arrow" aria-hidden="true"></span></button>
       </th>
       <th scope="col" role="columnheader" aria-sort="ascending" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance">
         <span data-static>Payback (yrs) <span aria-hidden="true">↑</span></span>
@@ -59,7 +64,7 @@ const costFields = (c: College) => [
               {c.city}, {c.state} · {c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Type not reported"}
               {c.livingArrangement === "off-campus" && " · Off-campus"}
             </span>
-            {c.statusNote && <span class="college-location">{c.statusNote}</span>}
+            {c.statusNote && <span class="college-location college-status">{c.statusNote}</span>}
           </th>
           <td role="cell" class="num cell-earnings">
             <span class="mobile-detail">Earnings </span>
@@ -68,6 +73,10 @@ const costFields = (c: College) => [
           <td role="cell" class="num cell-cost">
             <span class="mobile-detail">Cost </span>
             <MissingValue value={c.costOutOfState} reasons={costReasons} />
+          </td>
+          <td role="cell" class="num cell-debt">
+            <span class="mobile-detail">{c.medianDebt === null ? "Debt: " : "Debt "}</span>
+            <MissingValue value={c.medianDebt} reasons={[c.missing.GRAD_DEBT_MDN]} />
           </td>
           <td role="cell" class="cell-payback">
             {c.paybackOutOfState !== null ? (

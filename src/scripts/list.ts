@@ -1,7 +1,7 @@
 import type { College } from "../lib/college.ts";
 
 type Residency = "in" | "out";
-type Sort = "payback" | "earnings" | "cost";
+type Sort = "payback" | "earnings" | "cost" | "debt";
 type Direction = "asc" | "desc";
 type Kind = "all" | "public" | "private";
 interface View {
@@ -17,11 +17,13 @@ interface View {
 type Reason = "suppressed" | "not-reported";
 interface MajorData {
   ids: number[];
-  majors: { id: string; name: string; kind: "major" | "area"; earnings: (number | null)[]; missing: (Reason | null)[] }[];
+  majors: { id: string; name: string; kind: "major" | "area"; earnings: (number | null)[]; missing: (Reason | null)[]; debt: (number | null)[]; debtMissing: (Reason | null)[] }[];
 }
 interface Metrics {
   earnings: number | null;
   earningsReason: Reason | null;
+  debt: number | null;
+  debtReason: Reason | null;
   rank: number | null;
   cost: number | null;
   payback: number | null;
@@ -87,7 +89,7 @@ if (source && table) {
   function readURL(): View {
     const p = new URLSearchParams(window.location.search);
     const sortParam = p.get("sort");
-    const sort: Sort = sortParam === "earnings" || sortParam === "cost" ? sortParam : "payback";
+    const sort: Sort = sortParam === "earnings" || sortParam === "cost" || sortParam === "debt" ? sortParam : "payback";
     const dirParam = p.get("dir");
     const typeParam = p.get("type");
     const st = (p.get("state") || "").toUpperCase();
@@ -146,14 +148,18 @@ if (source && table) {
       const cost = out ? c.costOutOfState : c.costInState;
       let earnings = c.earnings4yr;
       let earningsReason: Reason | null = c.missing.MD_EARN_WNE_4YR ?? null;
+      let debt = c.medianDebt;
+      let debtReason: Reason | null = c.missing.GRAD_DEBT_MDN ?? null;
       if (major && majorData) {
         const i = majorData.ids.indexOf(c.id);
         earnings = i >= 0 ? major.earnings[i] ?? null : null;
         earningsReason = earnings === null ? ((i >= 0 ? major.missing[i] : null) ?? "not-reported") : null;
+        debt = i >= 0 ? major.debt[i] ?? null : null;
+        debtReason = debt === null ? ((i >= 0 ? major.debtMissing[i] : null) ?? "not-reported") : null;
       }
       const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
       metrics.set(c.id, {
-        earnings, earningsReason, cost, payback,
+        earnings, earningsReason, debt, debtReason, cost, payback,
         rank: major ? null : (out ? c.rank : c.inStateRank),
       });
     }
@@ -217,6 +223,12 @@ if (source && table) {
         rank.replaceChildren(dash, node("span", "sr-only", "Unranked"));
       }
 
+      const debtCell = row.querySelector<HTMLElement>(".cell-debt")!;
+      debtCell.replaceChildren(
+        node("span", "mobile-detail", v.debt === null ? "Debt: " : "Debt "),
+        v.debt === null ? missing([v.debtReason ?? undefined]) : node("span", "num", money(v.debt)),
+      );
+
       const living = c.livingArrangement === "off-campus"
         ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"]
         : c.livingArrangement === null
@@ -271,6 +283,12 @@ if (source && table) {
       ". Payback is four years of full cost of attendance divided by median graduate earnings." +
       (major ? " Earnings are for " + major.name + " graduates." : "");
     el("earnings-heading-label").textContent = major ? major.name + " earnings" : "Median earnings";
+    el("debt-heading-label").textContent = major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt";
+    el("debt-scope").textContent = major
+      ? (major.kind === "area"
+        ? "Area debt is the borrower-weighted average of program median debts in " + major.name + "."
+        : "Program debt is the median debt of " + major.name + " graduates.")
+      : "Median debt is the college-wide median for graduates.";
     const majorLabel = document.getElementById("list-major-label")!;
     majorLabel.textContent = major ? " · " + major.name : "";
   }
@@ -337,7 +355,7 @@ if (source && table) {
     const sorted = [...colleges].sort((a, b) => {
       const metric = (c: College): number | null => {
         const v = selected(c);
-        return view.sort === "earnings" ? v.earnings : view.sort === "cost" ? v.cost : v.payback;
+        return view.sort === "earnings" ? v.earnings : view.sort === "cost" ? v.cost : view.sort === "debt" ? v.debt : v.payback;
       };
       const av = metric(a), bv = metric(b);
       if (av === null && bv !== null) return 1;
@@ -376,7 +394,7 @@ if (source && table) {
     mobileSortRow.hidden = shown === 0;
     reset.hidden = shown === 0 || !(view.type !== "all" || view.state || view.q || view.major);
 
-    const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost" };
+    const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost", debt: "debt" };
     document.getElementById("list-sort-label")!.textContent = titles[view.sort];
 
     if (animate) {
