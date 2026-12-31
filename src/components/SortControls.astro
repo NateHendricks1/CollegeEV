@@ -77,8 +77,8 @@ const states = [...new Set(colleges.map(c => c.state))]
       <option value="">All majors</option>
       {majorData.majors.filter(m => m.kind === "area").map(area => (
         <optgroup label={area.name}>
-          <option value={area.id}>{area.name} (all programs)</option>
-          {majorData.majors.filter(m => m.kind === "major" && m.area === area.id).map(m => <option value={m.id}>{m.name}</option>)}
+          <option value={area.id} data-kind="area">{area.name} (all programs)</option>
+          {majorData.majors.filter(m => m.kind === "major" && m.area === area.id).map(m => <option value={m.id} data-kind="major">{m.name}</option>)}
         </optgroup>
       ))}
     </select>
@@ -130,7 +130,7 @@ const states = [...new Set(colleges.map(c => c.state))]
   .control { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
   label { color: var(--color-secondary); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
   input, select {
-    width: 100%; min-width: 0; height: 40px;
+    width: 100%; min-width: 0; height: 44px;
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-secondary);
     border-radius: var(--radius);

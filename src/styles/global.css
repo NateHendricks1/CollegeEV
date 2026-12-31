@@ -374,3 +374,48 @@ strong, b { font-weight: var(--weight-semibold); }
 .combobox-option.is-active { background: var(--color-track); }
 .combobox-detail { display: block; color: var(--color-secondary); font-size: var(--text-xs); }
 .combobox-empty { padding: var(--space-3); color: var(--color-secondary); font-size: var(--text-sm); }
+
+/* Searchable major selector (src/scripts/major-select.ts) */
+.major-combobox { position: relative; width: 100%; min-width: 0; }
+.list-controls .major-combobox .major-combobox-input,
+.compare-major .major-combobox .major-combobox-input,
+.major-combobox .major-combobox-input {
+  display: block;
+  width: 100%; min-width: 0; height: 44px;
+  padding: var(--space-2) 44px var(--space-2) var(--space-3);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  text-overflow: ellipsis;
+}
+.major-combobox-input::placeholder { color: var(--color-secondary); opacity: 1; }
+.major-combobox-clear, .major-combobox-chevron {
+  position: absolute; top: 0; right: 0;
+  width: 44px; height: 44px;
+  align-items: center; justify-content: center;
+  display: flex;
+  margin: 0; padding: 0;
+  border: 0; border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+.major-combobox-clear { font-size: var(--text-lg); line-height: 1; }
+.major-combobox-clear:hover, .major-combobox-chevron:hover { color: var(--color-ink); }
+.major-combobox-clear:focus-visible { outline-offset: -4px; }
+.major-combobox-chevron svg { width: 12px; height: 12px; }
+.major-combobox:has(input[aria-expanded="true"]) .major-combobox-chevron svg { transform: rotate(180deg); }
+.combobox-list.major-combobox-list { z-index: 8; top: calc(100% + 4px); }
+.major-combobox.opens-up .major-combobox-list { top: auto; bottom: calc(100% + 4px); }
+.combobox-option.is-current .combobox-label { font-weight: var(--weight-semibold); color: var(--color-accent); }
+.combobox-current { float: right; margin-left: var(--space-2); font-weight: var(--weight-regular); }
+
+@media (max-width: 720px), (pointer: coarse) {
+  .list-controls .major-combobox .major-combobox-input,
+  .compare-major .major-combobox .major-combobox-input,
+  .major-combobox .major-combobox-input { font-size: 16px; }
+}

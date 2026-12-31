@@ -1,4 +1,5 @@
 import type { College } from "../lib/college.ts";
+import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
 
 type Residency = "in" | "out";
 type Sort = "payback" | "earnings" | "cost" | "debt";
@@ -46,7 +47,10 @@ if (source && table) {
   const filterLabel = el<HTMLSpanElement>("filter-toggle-label");
   const compact = window.matchMedia("(max-width: 639px)");
 
+  let majorPicker: MajorSelect | null = null;
+
   function setFilterPanel(open: boolean) {
+    if (!open) majorPicker?.close();
     filterToggle.setAttribute("aria-expanded", String(open));
     filterPanel.dataset.open = String(open);
   }
@@ -296,6 +300,7 @@ if (source && table) {
   function syncControls() {
     const activeFilters = Number(view.type !== "all") + Number(view.state !== "") + Number(view.major !== "");
     if (majorSelect.value !== view.major) majorSelect.value = view.major;
+    majorPicker?.sync();
     if (activeFilters > 0) {
       const badge = document.createElement("span");
       badge.className = "num";
@@ -460,6 +465,7 @@ if (source && table) {
   state.addEventListener("change", () => change({ state: state.value }));
   majorSelect.addEventListener("change", () => change({ major: majorSelect.value }));
   majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
+  majorPicker = enhanceMajorSelect(majorSelect, loadMajors);
 
   function clearFilters(focusSearch: boolean) {
     change({ type: "all", state: "", q: "", major: "" });
