@@ -24,6 +24,33 @@ if (source && table) {
   const search = el<HTMLInputElement>("college-search");
   const type = el<HTMLSelectElement>("college-type");
   const state = el<HTMLSelectElement>("college-state");
+  const filterToggle = el<HTMLButtonElement>("filter-toggle");
+  const filterPanel = el<HTMLDivElement>("filter-panel");
+  const filterLabel = el<HTMLSpanElement>("filter-toggle-label");
+  const compact = window.matchMedia("(max-width: 639px)");
+
+  function setFilterPanel(open: boolean) {
+    filterToggle.setAttribute("aria-expanded", String(open));
+    filterPanel.dataset.open = String(open);
+  }
+  filterToggle.addEventListener("click", () => {
+    setFilterPanel(filterToggle.getAttribute("aria-expanded") !== "true");
+  });
+  controls.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && compact.matches && filterToggle.getAttribute("aria-expanded") === "true") {
+      setFilterPanel(false);
+      filterToggle.focus();
+    }
+  });
+  compact.addEventListener("change", () => {
+    const active = document.activeElement;
+    if (compact.matches && filterPanel.dataset.open !== "true" && filterPanel.contains(active)) {
+      filterToggle.focus();
+    } else if (!compact.matches && active === filterToggle) {
+      type.focus();
+    }
+  });
+
   const mobileSort = el<HTMLSelectElement>("college-sort");
   const count = el<HTMLParagraphElement>("result-count");
   const reset = el<HTMLButtonElement>("reset-filters");
@@ -170,6 +197,18 @@ if (source && table) {
   }
 
   function syncControls() {
+    const activeFilters = Number(view.type !== "all") + Number(view.state !== "");
+    if (activeFilters > 0) {
+      const badge = document.createElement("span");
+      badge.className = "num";
+      badge.textContent = String(activeFilters);
+      const description = document.createElement("span");
+      description.className = "sr-only";
+      description.textContent = activeFilters === 1 ? " active filter" : " active filters";
+      filterLabel.replaceChildren("Filter & sort · ", badge, description);
+    } else {
+      filterLabel.textContent = "Filter & sort";
+    }
     if (search.value !== view.q) search.value = view.q;
     type.value = view.type;
     state.value = view.state;

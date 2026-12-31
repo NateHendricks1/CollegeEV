@@ -135,4 +135,9 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
       font-weight: var(--weight-semibold);
     }
   }
+  @media (max-width: 639px) {
+    .table-toolbar { margin-bottom: var(--space-2); }
+    .residency-control { margin-top: var(--space-1); }
+    .residency-control button { min-height: 40px; }
+  }
 </style>
