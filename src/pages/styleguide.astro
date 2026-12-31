@@ -43,13 +43,13 @@ const heroData = JSON.stringify({
     <div>
       <p class="hero-label">Shortest payback, full cost of attendance</p>
       <p class="hero-figure">
-        <span class="hero-number num" id="hero-number">{year(bestIn.paybackInState)}</span>
+        <span class="hero-number num" id="hero-number">{year(bestOut.paybackOutOfState)}</span>
         <span class="hero-unit">years</span>
       </p>
     </div>
     <div class="hero-detail">
-      <p class="hero-college" id="hero-college">{bestIn.displayName}</p>
-      <p class="hero-meta"><span id="hero-residency">In-state</span> · <span class="num" id="hero-cost">{money(bestIn.costInState)}</span> per year</p>
+      <p class="hero-college" id="hero-college">{bestOut.displayName}</p>
+      <p class="hero-meta"><span id="hero-residency">Out-of-state</span> · <span class="num" id="hero-cost">{money(bestOut.costOutOfState)}</span> per year</p>
     </div>
     <p class="hero-thesis">Is your college worth it financially? Compare its full cost with what graduates earn.</p>
   </section>
@@ -58,8 +58,8 @@ const heroData = JSON.stringify({
     <div class="table-toolbar">
       <h2 id="table-heading">College comparison</h2>
       <div class="segmented" role="group" aria-label="Residency">
-        <button type="button" data-residency="in" aria-pressed="true">In-state</button>
-        <button type="button" data-residency="out" aria-pressed="false">Out-of-state</button>
+        <button type="button" data-residency="in" aria-pressed="false">In-state</button>
+        <button type="button" data-residency="out" aria-pressed="true">Out-of-state</button>
       </div>
     </div>
     <table class="data-table responsive" id="sample-table">
@@ -83,7 +83,7 @@ const heroData = JSON.stringify({
       <tbody>
         {samples.map((c) => (
           <tr data-id={c.id}>
-            <td class="left num cell-rank" data-in={c.rank} data-out={c.outOfStateRank}>{c.rank}</td>
+            <td class="left num cell-rank" data-in={c.inStateRank} data-out={c.outOfStateRank}>{c.rank}</td>
             <td class="left cell-college">
               <span class="college-name">{c.displayName}</span>
               <span class="college-location">{c.city}, {c.state} · {c.control === 1 ? "Public" : "Private"}</span>
@@ -91,18 +91,18 @@ const heroData = JSON.stringify({
             <td class="num cell-earnings"><span class="mobile-detail">Earned </span>{money(c.earnings4yr)}</td>
             <td class="num cell-cost">
               <span class="mobile-detail">Cost </span>
-              <span class="cost-value" data-in={money(c.costInState)} data-out={money(c.costOutOfState)}>{money(c.costInState)}</span>
+              <span class="cost-value" data-in={money(c.costInState)} data-out={money(c.costOutOfState)}>{money(c.costOutOfState)}</span>
             </td>
             <td class="cell-payback">
-              <span class:list={["payback", { "is-long": longIn.has(c.id) }]}
+              <span class:list={["payback", { "is-long": longOut.has(c.id) }]}
                 data-in={year(c.paybackInState)}
                 data-out={year(c.paybackOutOfState)}
                 data-in-width={((c.paybackInState ?? 0) / maxIn * 100).toFixed(2)}
                 data-out-width={((c.paybackOutOfState ?? 0) / maxOut * 100).toFixed(2)}
                 data-in-long={String(longIn.has(c.id))}
                 data-out-long={String(longOut.has(c.id))}>
-                <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + ((c.paybackInState ?? 0) / maxIn * 100).toFixed(2) + "%"}></span></span>
-                <span class="payback-value num">{year(c.paybackInState)}</span>
+                <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + ((c.paybackOutOfState ?? 0) / maxOut * 100).toFixed(2) + "%"}></span></span>
+                <span class="payback-value num">{year(c.paybackOutOfState)}</span>
               </span>
             </td>
           </tr>
@@ -169,7 +169,7 @@ const heroData = JSON.stringify({
     <section class="guide-section" aria-labelledby="mobile-heading">
       <div class="section-heading">
         <h2 id="mobile-heading">Mobile rows</h2>
-        <p class="muted">In-state</p>
+        <p class="muted">Out-of-state</p>
       </div>
       <ul class="mobile-preview">
         {samples.filter(c => c.rank === 1 || c.rank === 100 || c.rank === 10).map(c => (
@@ -180,13 +180,13 @@ const heroData = JSON.stringify({
               <span class="college-location">{c.city}, {c.state}</span>
             </div>
             <div class="stack-payback">
-              <span class:list={["payback", { "is-long": longIn.has(c.id) }]}>
-                <span class="payback-value num">{year(c.paybackInState)}</span>
+              <span class:list={["payback", { "is-long": longOut.has(c.id) }]}>
+                <span class="payback-value num">{year(c.paybackOutOfState)}</span>
               </span>
             </div>
             <div class="stack-detail">
               <span>Earnings <span class="num">{money(c.earnings4yr)}</span></span>
-              <span>Cost <span class="num">{money(c.costInState)}</span></span>
+              <span>Cost <span class="num">{money(c.costOutOfState)}</span></span>
             </div>
           </li>
         ))}

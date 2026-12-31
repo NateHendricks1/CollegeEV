@@ -4,19 +4,19 @@ import MissingValue from "./MissingValue.astro";
 
 interface Props { colleges: College[]; }
 const { colleges } = Astro.props;
-const ranked = colleges.filter(c => c.paybackInState !== null);
-const max = Math.max(0, ...ranked.map(c => c.paybackInState!));
-const byPayback = [...ranked].sort((a, b) => a.paybackInState! - b.paybackInState!);
-const threshold = byPayback[Math.ceil(byPayback.length * 0.75)]?.paybackInState ?? Infinity;
+const ranked = colleges.filter(c => c.paybackOutOfState !== null);
+const max = Math.max(0, ...ranked.map(c => c.paybackOutOfState!));
+const byPayback = [...ranked].sort((a, b) => a.paybackOutOfState! - b.paybackOutOfState!);
+const threshold = byPayback[Math.ceil(byPayback.length * 0.75)]?.paybackOutOfState ?? Infinity;
 const costFields = (c: College) => [
-  "TUITIONFEE_IN", "BOOKSUPPLY",
+  "TUITIONFEE_OUT", "BOOKSUPPLY",
   ...(c.livingArrangement === "off-campus" ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"] : ["ROOMBOARD_ON", "OTHEREXPENSE_ON"]),
   ...(c.livingArrangement === null ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"] : []),
 ];
 ---
 
 <table class="data-table responsive list-table" id="college-list" role="table">
-  <caption class="sr-only">Colleges ranked by in-state payback, from shortest to longest. Payback is four years of full cost of attendance divided by median graduate earnings.</caption>
+  <caption class="sr-only">Colleges ranked by out-of-state payback, from shortest to longest. Payback is four years of full cost of attendance divided by median graduate earnings.</caption>
   <colgroup>
     <col class="col-rank" />
     <col />
@@ -33,8 +33,8 @@ const costFields = (c: College) => [
         <button class="sort-button" type="button" data-sort="earnings" data-enhanced hidden>Median earnings <span class="sort-arrow" aria-hidden="true"></span></button>
       </th>
       <th scope="col" role="columnheader">
-        <span data-static>Annual in-state cost</span>
-        <button class="sort-button" type="button" data-sort="cost" data-enhanced hidden><span id="cost-heading-label">Annual in-state cost</span> <span class="sort-arrow" aria-hidden="true"></span></button>
+        <span data-static>Annual out-of-state cost</span>
+        <button class="sort-button" type="button" data-sort="cost" data-enhanced hidden><span id="cost-heading-label">Annual out-of-state cost</span> <span class="sort-arrow" aria-hidden="true"></span></button>
       </th>
       <th scope="col" role="columnheader" aria-sort="ascending" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance">
         <span data-static>Payback (yrs) <span aria-hidden="true">↑</span></span>
@@ -44,10 +44,10 @@ const costFields = (c: College) => [
   </thead>
   <tbody role="rowgroup">
     {colleges.map(c => {
-      const long = c.paybackInState !== null && c.paybackInState >= threshold;
+      const long = c.paybackOutOfState !== null && c.paybackOutOfState >= threshold;
       const costReasons = costFields(c).map(f => c.missing[f]);
       const earningsReasons = [c.missing.MD_EARN_WNE_4YR];
-      const width = c.paybackInState === null || max <= 0 ? 0 : Math.max(0, c.paybackInState / max * 100);
+      const width = c.paybackOutOfState === null || max <= 0 ? 0 : Math.max(0, c.paybackOutOfState / max * 100);
       return (
         <tr role="row" data-id={c.id}>
           <td role="cell" class="left num cell-rank">
@@ -67,13 +67,13 @@ const costFields = (c: College) => [
           </td>
           <td role="cell" class="num cell-cost">
             <span class="mobile-detail">Cost </span>
-            <MissingValue value={c.costInState} reasons={costReasons} />
+            <MissingValue value={c.costOutOfState} reasons={costReasons} />
           </td>
           <td role="cell" class="cell-payback">
-            {c.paybackInState !== null ? (
+            {c.paybackOutOfState !== null ? (
               <span class:list={["payback", { "is-long": long }]} title={long ? "Among the longest quarter of payback periods" : undefined}>
                 <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + width.toFixed(2) + "%"}></span></span>
-                <span class="payback-value num">{c.paybackInState.toFixed(1)}<span class="sr-only"> years</span></span>
+                <span class="payback-value num">{c.paybackOutOfState.toFixed(1)}<span class="sr-only"> years</span></span>
                 <span class="mobile-unit" aria-hidden="true">yr</span>
                 {long && <span class="sr-only">, among the longest quarter</span>}
               </span>

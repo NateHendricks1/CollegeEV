@@ -148,6 +148,7 @@ const colleges: College[] = schools.map((school) => {
     control,
     singlePrice,
     rank: null,
+    inStateRank: null,
     outOfStateRank: null,
     earnings4yr,
     tuitionInState,
@@ -169,7 +170,7 @@ const collator = new Intl.Collator("en-US", { sensitivity: "base" });
 function byName(a: College, b: College): number {
   return collator.compare(a.displayName, b.displayName) || a.id - b.id;
 }
-function assignRanks(metric: "paybackInState" | "paybackOutOfState", rankKey: "rank" | "outOfStateRank") {
+function assignRanks(metric: "paybackInState" | "paybackOutOfState", rankKey: "rank" | "inStateRank" | "outOfStateRank") {
   const ranked = colleges.filter((c) => c[metric] !== null).sort((a, b) =>
     a[metric]! - b[metric]! ||
     (b.earnings4yr ?? 0) - (a.earnings4yr ?? 0) ||
@@ -177,7 +178,8 @@ function assignRanks(metric: "paybackInState" | "paybackOutOfState", rankKey: "r
   );
   ranked.forEach((college, index) => { college[rankKey] = index + 1; });
 }
-assignRanks("paybackInState", "rank");
+assignRanks("paybackOutOfState", "rank");
+assignRanks("paybackInState", "inStateRank");
 assignRanks("paybackOutOfState", "outOfStateRank");
 colleges.sort((a, b) => {
   if (a.rank !== null && b.rank !== null) return a.rank - b.rank;
@@ -244,10 +246,10 @@ for (const key of Object.keys(colleges[0] ?? {}) as (keyof College)[]) {
   if (key === "statusNote") continue;
   console.log("  " + key + ": " + colleges.filter((c) => c[key] === null).length);
 }
-console.log("Top 10 by in-state payback:");
+console.log("Top 10 by out-of-state payback:");
 colleges.filter((c) => c.rank !== null).slice(0, 10).forEach((c) => console.log(line(c)));
-console.log("Bottom 5 by in-state payback:");
+console.log("Bottom 5 by out-of-state payback:");
 colleges.filter((c) => c.rank !== null).slice(-5).forEach((c) => console.log(line(c)));
 const unranked = colleges.filter((c) => c.rank === null);
-console.log("Unranked (in-state): " + unranked.length);
+console.log("Unranked (out-of-state): " + unranked.length);
 unranked.forEach((c) => console.log(line(c)));

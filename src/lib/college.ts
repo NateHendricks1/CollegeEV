@@ -9,7 +9,9 @@ export type College = {
   control: 1 | 2 | 3 | null;
   singlePrice: boolean;
 
+  /** Default rank: out-of-state payback. */
   rank: number | null;
+  inStateRank: number | null;
   outOfStateRank: number | null;
 
   earnings4yr: NullableNumber;

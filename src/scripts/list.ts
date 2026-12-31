@@ -75,7 +75,7 @@ if (source && table) {
     const typeParam = p.get("type");
     const st = (p.get("state") || "").toUpperCase();
     return {
-      res: p.get("res") === "out" ? "out" : "in",
+      res: p.get("res") === "in" ? "in" : "out",
       sort,
       dir: dirParam === "asc" || dirParam === "desc" ? dirParam : defaultDir(sort),
       type: typeParam === "public" || typeParam === "private" ? typeParam : "all",
@@ -88,7 +88,7 @@ if (source && table) {
 
   function writeURL() {
     const p = new URLSearchParams();
-    if (view.res !== "in") p.set("res", view.res);
+    if (view.res === "in") p.set("res", "in");
     if (view.sort !== "payback") p.set("sort", view.sort);
     if (view.sort !== "payback" || view.dir !== "asc") p.set("dir", view.dir);
     if (view.type !== "all") p.set("type", view.type);
@@ -100,8 +100,8 @@ if (source && table) {
 
   function selected(c: College) {
     return view.res === "out"
-      ? { rank: c.outOfStateRank, cost: c.costOutOfState, payback: c.paybackOutOfState }
-      : { rank: c.rank, cost: c.costInState, payback: c.paybackInState };
+      ? { rank: c.rank, cost: c.costOutOfState, payback: c.paybackOutOfState }
+      : { rank: c.inStateRank, cost: c.costInState, payback: c.paybackInState };
   }
 
   function node(tag: string, className: string, text?: string): HTMLElement {
@@ -237,7 +237,7 @@ if (source && table) {
     }
 
     if (options.data) {
-      // The initial in-state markup already contains the correct values.
+      // The initial out-of-state markup already contains the correct values.
       updateResidencyRows();
     }
 
@@ -339,6 +339,6 @@ if (source && table) {
   document.querySelectorAll<HTMLElement>("[data-static]").forEach(n => { n.hidden = true; });
 
   const initial = readURL();
-  render({ data: initial.res === "out" });
+  render({ data: initial.res === "in" });
   writeURL();
 }

@@ -15,8 +15,8 @@ const fields = Object.entries(meta.fields) as [string, Field][];
 const earnings = meta.fields.MD_EARN_WNE_4YR;
 const cost = meta.fields.TUITIONFEE_IN;
 const colleges = data as College[];
-const example = colleges.find(c => c.displayName === "Georgia Tech" && c.paybackInState !== null)
-  ?? colleges.find(c => c.paybackInState !== null)!;
+const example = colleges.find(c => c.displayName === "Georgia Tech" && c.paybackOutOfState !== null)
+  ?? colleges.find(c => c.paybackOutOfState !== null)!;
 const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLocaleString("en-US");
 const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
 const derived = [
@@ -45,7 +45,7 @@ const derived = [
     <section class="block split" aria-labelledby="payback-title">
       <div>
         <h2 id="payback-title"><span class="index num" aria-hidden="true">01</span> Payback</h2>
-        <p><Nums text="Payback is the number of years of median graduate earnings equal to 4 years of full cost of attendance. Shorter payback ranks first." /></p>
+        <p><Nums text="Payback is the number of years of median graduate earnings equal to 4 years of full cost of attendance. Shorter payback ranks first. The default ranking uses out-of-state costs; visitors can switch to in-state costs." /></p>
         <p class="formula">
           <span>Payback (years) =</span>
           <span class="fraction"><span><span class="num">4</span> × annual full cost</span><span>median graduate earnings</span></span>
@@ -53,21 +53,21 @@ const derived = [
         <p class="note">Payback is a comparison measure. It is not a return on investment or an estimate of how long it takes to repay loans.</p>
       </div>
       <div class="example">
-        <h3>{example.displayName} · In-state example</h3>
+        <h3>{example.displayName} · Out-of-state example</h3>
         <dl class="breakdown">
-          <div><dt>Tuition and fees <code>TUITIONFEE_IN</code></dt><dd class="num">{money(example.tuitionInState)}</dd></div>
+          <div><dt>Tuition and fees <code>TUITIONFEE_OUT</code></dt><dd class="num">{money(example.tuitionOutOfState)}</dd></div>
           <div><dt>Books and supplies <code>BOOKSUPPLY</code></dt><dd class="num">{money(example.books)}</dd></div>
           <div><dt>{example.livingArrangement === "off-campus" ? "Off-campus" : "On-campus"} room and board <code>{example.livingArrangement === "off-campus" ? "ROOMBOARD_OFF" : "ROOMBOARD_ON"}</code></dt><dd class="num">{money(example.roomBoard)}</dd></div>
           <div><dt>Other expenses <code>{example.livingArrangement === "off-campus" ? "OTHEREXPENSE_OFF" : "OTHEREXPENSE_ON"}</code></dt><dd class="num">{money(example.otherExpenses)}</dd></div>
-          <div class="total"><dt>Annual full cost</dt><dd class="num">{money(example.costInState)}</dd></div>
+          <div class="total"><dt>Annual full cost</dt><dd class="num">{money(example.costOutOfState)}</dd></div>
         </dl>
         <div class="result">
           <div>
-            <p class="num"><span class="num">4</span> × {money(example.costInState)} = {money(example.costInState! * 4)}</p>
-            <p class="num">{money(example.costInState! * 4)} ÷ {money(example.earnings4yr)} = {example.paybackInState!.toFixed(2)}</p>
+            <p class="num"><span class="num">4</span> × {money(example.costOutOfState)} = {money(example.costOutOfState! * 4)}</p>
+            <p class="num">{money(example.costOutOfState! * 4)} ÷ {money(example.earnings4yr)} = {example.paybackOutOfState!.toFixed(2)}</p>
             <p class="note">Divisor: median graduate earnings, <code>MD_EARN_WNE_4YR</code>.</p>
           </div>
-          <p class="result-value"><span class="num">{example.paybackInState!.toFixed(1)}</span><span>years</span></p>
+          <p class="result-value"><span class="num">{example.paybackOutOfState!.toFixed(1)}</span><span>years</span></p>
         </div>
       </div>
     </section>
@@ -87,7 +87,7 @@ const derived = [
         <h2><span class="index num" aria-hidden="true">03</span> Colleges and ranking</h2>
         <p><Nums text={"The list contains " + colleges.length + " nationally ranked universities. That selection determines which colleges are included; CollegeEV calculates its own order from financial data."} /></p>
         <ul class="rules">
-          <li>Ranks are calculated separately for in-state and out-of-state costs, using unrounded payback. Displayed payback is rounded to one decimal place.</li>
+          <li>The default view is out-of-state. Ranks are calculated separately for out-of-state and in-state costs, using unrounded payback. Displayed payback is rounded to one decimal place.</li>
           <li>Ties go to the college with higher median earnings, then alphabetical display name, then the lower institution ID.</li>
           <li>Sorting and filtering do not change a college's rank. Red marks the quarter of ranked colleges with the longest payback for the selected residency. Bars share one scale within that view.</li>
           <li>Colleges without a calculable payback stay on the list, unranked and after the ranked colleges. Other missing values sort last in either direction.</li>

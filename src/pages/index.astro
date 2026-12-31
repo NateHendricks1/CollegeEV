@@ -12,28 +12,28 @@ const colleges = (data as College[]).slice().sort((a, b) => {
   if (b.rank === null) return -1;
   return a.rank - b.rank;
 });
-const best = colleges.find(c => c.paybackInState !== null);
+const best = colleges.find(c => c.paybackOutOfState !== null);
 const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode(92) + "u003c");
 const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLocaleString("en-US");
 ---
 
 <BaseLayout
   title="CollegeEV — Compare college costs and graduate earnings"
-  description="Is your college worth it financially? Compare 100 U.S. colleges by full annual cost, median graduate earnings, and payback using College Scorecard data."
+  description={"Is your college worth it financially? Compare " + colleges.length + " U.S. colleges by full out-of-state cost, median graduate earnings, and payback." + (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "")}
 >
   <section class="hero" aria-labelledby="page-title">
     <div>
       <h1 class="hero-heading" id="page-title">CollegeEV payback rankings</h1>
-      <p class="hero-label">Shortest payback · In-state</p>
+      <p class="hero-label">Shortest payback · Out-of-state</p>
       <p class="hero-figure">
-        <span class="hero-number num">{best?.paybackInState?.toFixed(1) ?? "—"}</span>
+        <span class="hero-number num">{best?.paybackOutOfState?.toFixed(1) ?? "—"}</span>
         <span class="hero-unit">years</span>
       </p>
     </div>
     {best && (
       <div class="hero-detail">
         <p class="hero-college">{best.displayName}</p>
-        <p class="hero-meta">In-state · <span class="num">{money(best.costInState)}</span> per year</p>
+        <p class="hero-meta">Out-of-state · <span class="num">{money(best.costOutOfState)}</span> per year</p>
       </div>
     )}
     <p class="hero-thesis">Is your college worth it financially? Compare its full cost with what graduates earn.</p>
@@ -42,10 +42,10 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
   <section class="list-section" aria-labelledby="list-title">
     <div class="table-toolbar">
       <h2 id="list-title"><span class="num">{colleges.length}</span> colleges by <span id="list-sort-label">payback</span></h2>
-      <p class="residency-label" data-static>In-state costs <span aria-hidden="true">·</span> Shortest first</p>
+      <p class="residency-label" data-static>Out-of-state costs <span aria-hidden="true">·</span> Shortest first</p>
       <div class="segmented residency-control" role="group" aria-label="Residency" data-enhanced hidden>
-        <button type="button" data-residency="in" aria-pressed="true">In-state</button>
-        <button type="button" data-residency="out" aria-pressed="false">Out-of-state</button>
+        <button type="button" data-residency="in" aria-pressed="false">In-state</button>
+        <button type="button" data-residency="out" aria-pressed="true">Out-of-state</button>
       </div>
     </div>
     <SortControls colleges={colleges} />
@@ -63,7 +63,7 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
     </div>
 
     <div class="list-notes">
-      <p id="payback-definition">Payback (yrs) is the number of years of median earnings needed to cover <span class="num">4</span> years of full cost: annual cost × <span class="num">4</span> ÷ median earnings. Rank always reflects the selected residency's payback.</p>
+      <p id="payback-definition">Payback (yrs) is the number of years of median earnings needed to cover <span class="num">4</span> years of full cost: annual cost × <span class="num">4</span> ÷ median earnings. Rank always reflects the selected residency's payback. The default view uses out-of-state costs; switch to in-state to see in-state costs and rankings.</p>
       <p>Earnings are medians for federally aided graduates working <span class="num">4</span> years after finishing, in <span class="num">2024</span> dollars. Cost is the calculated <span class="num">2025–26</span> full cost of attendance: tuition and fees, books, room and board, and other living expenses, before financial aid. Private colleges show their single cost.</p>
       <p>Red marks the quarter of ranked colleges with the longest payback. All bars use the same scale. Costs vary by program and year; check each college's own cost page.</p>
     </div>
