@@ -54,6 +54,12 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
       <span>Rank / College</span><span>Payback in years</span>
     </div>
 
+    <div id="mobile-sort-row" class="mobile-sort-row" role="group" aria-label="Sort colleges" data-enhanced hidden>
+      <button type="button" data-mobile-sort="payback" aria-pressed="true" aria-label="Payback in years, shortest first">Payback<span class="sort-arrow" aria-hidden="true">↑</span></button>
+      <button type="button" data-mobile-sort="earnings" aria-pressed="false" aria-label="Sort by earnings, highest first">Earnings<span class="sort-arrow" aria-hidden="true"></span></button>
+      <button type="button" data-mobile-sort="cost" aria-pressed="false" aria-label="Sort by cost, lowest first">Cost<span class="sort-arrow" aria-hidden="true"></span></button>
+    </div>
+
     <CollegeTable colleges={colleges} />
 
     <div id="empty-results" class="empty-results" hidden>

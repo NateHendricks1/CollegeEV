@@ -27,6 +27,21 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Narrow numeric comma";
+  src: url("/fonts/instrument-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+002C;
+}
+@font-face {
+  font-family: "Narrow numeric comma";
+  src: url("/fonts/instrument-sans-600.woff2") format("woff2");
+  font-weight: 401 900;
+  font-display: swap;
+  unicode-range: U+002C;
+}
+
 :root {
   color-scheme: light;
   --color-paper: #f6f5f1;
@@ -39,7 +54,7 @@
   --color-track: #e7e5dc;
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-mono: "Narrow numeric comma", "Geist Mono", ui-monospace, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;

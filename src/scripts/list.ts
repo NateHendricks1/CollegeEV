@@ -59,6 +59,8 @@ if (source && table) {
   const residencyButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-residency]")];
   const sortButtons = [...table.querySelectorAll<HTMLButtonElement>("[data-sort]")];
   const mobileLabel = document.querySelector<HTMLElement>(".mobile-table-label")!;
+  const mobileSortRow = el<HTMLDivElement>("mobile-sort-row");
+  const mobileSortButtons = [...mobileSortRow.querySelectorAll<HTMLButtonElement>("[data-mobile-sort]")];
   const rows = new Map([...body.rows].map(row => [Number(row.dataset.id), row]));
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -221,6 +223,18 @@ if (source && table) {
       else th.removeAttribute("aria-sort");
       b.querySelector(".sort-arrow")!.textContent = active ? (view.dir === "asc" ? "↑" : "↓") : "";
     }
+    for (const b of mobileSortButtons) {
+      const sort = b.dataset.mobileSort as Sort;
+      const active = sort === view.sort;
+      const dir = active ? view.dir : defaultDir(sort);
+      b.setAttribute("aria-pressed", String(active));
+      b.querySelector(".sort-arrow")!.textContent = active ? (dir === "asc" ? "↑" : "↓") : "";
+      const name = sort === "payback" ? "Payback in years" : sort === "earnings" ? "Earnings" : "Cost";
+      const direction = sort === "payback"
+        ? (dir === "asc" ? "shortest first" : "longest first")
+        : (dir === "asc" ? "lowest first" : "highest first");
+      b.setAttribute("aria-label", (active ? name + ", " : "Sort by " + name.toLowerCase() + ", ") + direction);
+    }
   }
 
   function render(options: { data?: boolean; animate?: boolean } = {}) {
@@ -271,7 +285,9 @@ if (source && table) {
     );
     empty.hidden = shown !== 0;
     table!.hidden = shown === 0;
-    mobileLabel.hidden = shown === 0;
+    // With JavaScript, the interactive sort row replaces the static mobile label.
+    mobileLabel.hidden = true;
+    mobileSortRow.hidden = shown === 0;
     reset.hidden = shown === 0 || !(view.type !== "all" || view.state || view.q);
 
     const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost" };
@@ -309,6 +325,13 @@ if (source && table) {
   for (const b of sortButtons) {
     b.addEventListener("click", () => {
       const sort = b.dataset.sort as Sort;
+      const dir = view.sort === sort ? (view.dir === "asc" ? "desc" : "asc") : defaultDir(sort);
+      change({ sort, dir });
+    });
+  }
+  for (const b of mobileSortButtons) {
+    b.addEventListener("click", () => {
+      const sort = b.dataset.mobileSort as Sort;
       const dir = view.sort === sort ? (view.dir === "asc" ? "desc" : "asc") : defaultDir(sort);
       change({ sort, dir });
     });
