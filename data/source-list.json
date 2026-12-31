@@ -1,0 +1,31 @@
+{
+  "publisher": "U.S. News & World Report",
+  "list": "Best Colleges: National Universities",
+  "edition": 2027,
+  "releaseDate": "2026-09-22",
+  "url": "https://www.usnews.com/best-colleges/rankings/national-universities",
+  "capturedFrom": "https://wenmeigroup.com/en/rankings/us-news",
+  "crossCheckedWith": [
+    "https://www.forwardpathway.us/us-colleges-ranking",
+    "https://www.unirankhub.com/rankings/regional/usnews-national/2027"
+  ],
+  "captureDate": "2026-12-31",
+  "visibility": "Internal only. Do not display or include in the built site.",
+  "schoolCount": 100,
+  "scorecard": {
+    "url": "https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip",
+    "releaseDate": "2026-11-02"
+  },
+  "selectionNote": "The 100th slot was filled alphabetically from a 9-way tie.",
+  "tiedSchools": [
+    "Auburn University",
+    "Chapman University",
+    "Creighton University",
+    "Elon University",
+    "Florida International University",
+    "Saint Louis University",
+    "University of Iowa",
+    "University of San Diego",
+    "University of South Florida"
+  ]
+}
