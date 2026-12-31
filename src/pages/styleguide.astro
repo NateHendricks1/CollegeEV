@@ -1,0 +1,258 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import colleges from "../../data/colleges.json";
+
+const pick = [1, 2, 10, 35, 38, 100];
+const samples = colleges.filter((c) => c.rank !== null && pick.includes(c.rank));
+const inSort = [...colleges].filter(c => c.paybackInState !== null).sort((a, b) => a.paybackInState! - b.paybackInState!);
+const outSort = [...colleges].filter(c => c.paybackOutOfState !== null).sort((a, b) => a.paybackOutOfState! - b.paybackOutOfState!);
+const bestIn = inSort[0]!;
+const bestOut = outSort[0]!;
+const maxIn = Math.max(...inSort.map(c => c.paybackInState!));
+const maxOut = Math.max(...outSort.map(c => c.paybackOutOfState!));
+const longIn = new Set(inSort.slice(Math.ceil(inSort.length * 0.75)).map(c => c.id));
+const longOut = new Set(outSort.slice(Math.ceil(outSort.length * 0.75)).map(c => c.id));
+const money = (n: number | null) => n === null ? "—" : "$" + n.toLocaleString("en-US");
+const year = (n: number | null) => n === null ? "—" : n.toFixed(1);
+const colors = [
+  { name: "Paper", token: "--color-paper", light: "#F6F5F1", dark: "#111111" },
+  { name: "Ink", token: "--color-ink", light: "#111111", dark: "#F6F5F1" },
+  { name: "Secondary", token: "--color-secondary", light: "#57564F", dark: "#B5B3AA" },
+  { name: "Hairline", token: "--color-line", light: "#D6D4CB", dark: "#333330" },
+  { name: "Accent", token: "--color-accent", light: "#0A7450", dark: "#55D6A0" },
+  { name: "Long payback", token: "--color-long", light: "#A13D38", dark: "#EE8C82" },
+];
+const types = [
+  { label: "Display", token: "--text-3xl", size: 48, sample: "Compare colleges" },
+  { label: "Heading", token: "--text-xl", size: 24, sample: "Cost and earnings" },
+  { label: "Large", token: "--text-lg", size: 20, sample: "University of Michigan" },
+  { label: "Body", token: "--text-base", size: 16, sample: "Full annual cost before financial aid" },
+  { label: "Interface", token: "--text-sm", size: 14, sample: "Median graduate earnings" },
+  { label: "Caption", token: "--text-xs", size: 12, sample: "Earnings four years after completion" },
+];
+const spacing = [4, 8, 12, 16, 24, 32, 48, 64];
+const heroData = JSON.stringify({
+  in: { payback: year(bestIn.paybackInState), name: bestIn.displayName, cost: money(bestIn.costInState) },
+  out: { payback: year(bestOut.paybackOutOfState), name: bestOut.displayName, cost: money(bestOut.costOutOfState) },
+});
+---
+
+<BaseLayout title="Style guide | CollegeEV" description="CollegeEV design system review page." noindex context="Style guide">
+  <h1 class="sr-only">CollegeEV style guide</h1>
+  <section class="hero" aria-label="Sample hero">
+    <div>
+      <p class="hero-label">Shortest payback, full cost of attendance</p>
+      <p class="hero-figure">
+        <span class="hero-number num" id="hero-number">{year(bestIn.paybackInState)}</span>
+        <span class="hero-unit">years</span>
+      </p>
+    </div>
+    <div class="hero-detail">
+      <p class="hero-college" id="hero-college">{bestIn.displayName}</p>
+      <p class="hero-meta"><span id="hero-residency">In-state</span> · <span class="num" id="hero-cost">{money(bestIn.costInState)}</span> per year</p>
+    </div>
+    <p class="hero-thesis">Is your college worth it financially? Compare its full cost with what graduates earn.</p>
+  </section>
+
+  <section class="guide-section" aria-labelledby="table-heading">
+    <div class="table-toolbar">
+      <h2 id="table-heading">College comparison</h2>
+      <div class="segmented" role="group" aria-label="Residency">
+        <button type="button" data-residency="in" aria-pressed="true">In-state</button>
+        <button type="button" data-residency="out" aria-pressed="false">Out-of-state</button>
+      </div>
+    </div>
+    <table class="data-table responsive" id="sample-table">
+      <caption class="sr-only">Sample colleges with annual costs, median earnings, and payback</caption>
+      <colgroup>
+        <col class="col-rank" />
+        <col />
+        <col class="col-earnings" />
+        <col class="col-cost" />
+        <col class="col-payback" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" class="left">Rank</th>
+          <th scope="col" class="left">College</th>
+          <th scope="col">Median earnings</th>
+          <th scope="col">Annual cost</th>
+          <th scope="col" aria-sort="ascending">Payback, years <span aria-hidden="true">↑</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {samples.map((c) => (
+          <tr data-id={c.id}>
+            <td class="left num cell-rank" data-in={c.rank} data-out={c.outOfStateRank}>{c.rank}</td>
+            <td class="left cell-college">
+              <span class="college-name">{c.displayName}</span>
+              <span class="college-location">{c.city}, {c.state} · {c.control === 1 ? "Public" : "Private"}</span>
+            </td>
+            <td class="num cell-earnings"><span class="mobile-detail">Earned </span>{money(c.earnings4yr)}</td>
+            <td class="num cell-cost">
+              <span class="mobile-detail">Cost </span>
+              <span class="cost-value" data-in={money(c.costInState)} data-out={money(c.costOutOfState)}>{money(c.costInState)}</span>
+            </td>
+            <td class="cell-payback">
+              <span class:list={["payback", { "is-long": longIn.has(c.id) }]}
+                data-in={year(c.paybackInState)}
+                data-out={year(c.paybackOutOfState)}
+                data-in-width={((c.paybackInState ?? 0) / maxIn * 100).toFixed(2)}
+                data-out-width={((c.paybackOutOfState ?? 0) / maxOut * 100).toFixed(2)}
+                data-in-long={String(longIn.has(c.id))}
+                data-out-long={String(longOut.has(c.id))}>
+                <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + ((c.paybackInState ?? 0) / maxIn * 100).toFixed(2) + "%"}></span></span>
+                <span class="payback-value num">{year(c.paybackInState)}</span>
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="table-note">Selected colleges; switching residency reorders them by payback. Red indicates the slowest quarter of all ranked colleges. Payback is measured in years of median earnings.</p>
+
+    <div class="missing-demo">
+      <span class="muted">Missing-data example</span>
+      <span class="payback is-missing"><span class="num" aria-hidden="true">—</span><span>Not reported</span></span>
+    </div>
+  </section>
+
+  <section class="guide-section" aria-labelledby="type-heading">
+    <div class="section-heading">
+      <h2 id="type-heading">Typography</h2>
+      <p class="muted">Instrument Sans for text · Geist Mono for numbers</p>
+    </div>
+    <div class="type-list">
+      {types.map((t, i) => (
+        <div class="type-row">
+          <div class="spec-label"><span>{t.label}</span><span class="num">{t.size} px</span></div>
+          <p class:list={["type-sample", { "is-heading": i < 2 }]} style={"font-size:var(" + t.token + ")"}>{t.sample}</p>
+        </div>
+      ))}
+      <div class="type-row">
+        <div class="spec-label"><span>Numbers</span><span class="num">14 px</span></div>
+        <p class="num number-sample">$111,111 &nbsp; $88,888 &nbsp; 1.0 &nbsp; 4.7</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="guide-section" aria-labelledby="color-heading">
+    <div class="section-heading">
+      <h2 id="color-heading">Color</h2>
+      <p class="muted">Flat colors; dark mode follows the system</p>
+    </div>
+    <ul class="swatches">
+      {colors.map(c => (
+        <li>
+          <div class="swatch" style={"background:var(" + c.token + ")"}></div>
+          <p class="swatch-name">{c.name}</p>
+          <p class="num swatch-value light-value">{c.light}</p>
+          <p class="num swatch-value dark-value">{c.dark}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="guide-pair">
+    <section class="guide-section" aria-labelledby="spacing-heading">
+      <div class="section-heading">
+        <h2 id="spacing-heading">Spacing</h2>
+        <p class="muted"><span class="num">4 px</span> grid</p>
+      </div>
+      <ul class="spacing-list">
+        {spacing.map(s => (
+          <li><span class="num">{s}</span><span class="spacing-bar" style={"width:" + s + "px"}></span></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="guide-section" aria-labelledby="mobile-heading">
+      <div class="section-heading">
+        <h2 id="mobile-heading">Mobile rows</h2>
+        <p class="muted">In-state</p>
+      </div>
+      <ul class="mobile-preview">
+        {samples.filter(c => c.rank === 1 || c.rank === 100 || c.rank === 10).map(c => (
+          <li class="stack-row">
+            <span class="num stack-rank">{c.rank}</span>
+            <div>
+              <span class="college-name">{c.displayName}</span>
+              <span class="college-location">{c.city}, {c.state}</span>
+            </div>
+            <div class="stack-payback">
+              <span class:list={["payback", { "is-long": longIn.has(c.id) }]}>
+                <span class="payback-value num">{year(c.paybackInState)}</span>
+              </span>
+            </div>
+            <div class="stack-detail">
+              <span>Earnings <span class="num">{money(c.earnings4yr)}</span></span>
+              <span>Cost <span class="num">{money(c.costInState)}</span></span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <script type="application/json" id="hero-data" is:inline set:html={heroData}></script>
+</BaseLayout>
+
+<script>import "../scripts/styleguide.ts";</script>
+
+<style>
+  .guide-section { padding-top: var(--space-8); }
+  .guide-section + .guide-section { padding-top: var(--space-12); }
+  .section-heading {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: var(--space-4); padding-bottom: var(--space-3);
+    margin-bottom: 0; border-bottom: 1px solid var(--color-ink);
+  }
+  .section-heading p { font-size: var(--text-sm); text-align: right; }
+  .missing-demo {
+    display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);
+    margin-top: var(--space-6); padding-block: var(--space-2);
+    border-block: var(--border); font-size: var(--text-sm);
+  }
+  .type-row {
+    display: grid; grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center; gap: var(--space-4);
+    padding-block: var(--space-3); border-bottom: var(--border);
+  }
+  .spec-label { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--color-secondary); font-size: var(--text-xs); padding-right: var(--space-8); }
+  .type-sample { line-height: 1.2; overflow-wrap: anywhere; }
+  .type-sample.is-heading { font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
+  .number-sample { font-size: var(--text-sm); }
+  .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); padding-top: var(--space-4); }
+  .swatch { height: 72px; border: var(--border); }
+  .swatch-name { margin-top: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+  .swatch-value { color: var(--color-secondary); font-size: var(--text-xs); }
+  .dark-value { display: none; }
+  .guide-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); }
+  .guide-pair > .guide-section { padding-top: var(--space-12); }
+  .spacing-list { padding-top: var(--space-3); }
+  .spacing-list li { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: var(--space-3); height: 28px; }
+  .spacing-list .num { color: var(--color-secondary); font-size: var(--text-xs); }
+  .spacing-bar { display: block; height: 12px; background: var(--color-ink); }
+  .mobile-preview { margin-top: var(--space-4); }
+
+  @media (prefers-color-scheme: dark) {
+    .light-value { display: none; }
+    .dark-value { display: block; }
+  }
+  @media (max-width: 720px) {
+    .guide-section { padding-top: var(--space-6); }
+    .guide-section + .guide-section { padding-top: var(--space-8); }
+    .guide-pair { grid-template-columns: 1fr; gap: 0; }
+    .guide-pair > .guide-section { padding-top: var(--space-8); }
+    .table-toolbar { flex-wrap: wrap; gap: var(--space-3); }
+    .table-toolbar h2 { font-size: var(--text-lg); }
+    .table-toolbar .segmented { width: 100%; }
+    .table-toolbar .segmented button { flex: 1; }
+    .section-heading { align-items: baseline; }
+    .section-heading p { font-size: var(--text-xs); max-width: 55%; }
+    .type-row { grid-template-columns: 1fr; gap: var(--space-1); }
+    .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
+    .swatch { height: 56px; }
+    .mobile-preview { max-width: none; }
+  }
+</style>
