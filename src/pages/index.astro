@@ -41,7 +41,7 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
 
   <section class="list-section" aria-labelledby="list-title">
     <div class="table-toolbar">
-      <h2 id="list-title"><span class="num">{colleges.length}</span> colleges by <span id="list-sort-label">payback</span></h2>
+      <h2 id="list-title"><span class="num">{colleges.length}</span> colleges by <span id="list-sort-label">payback</span><span id="list-major-label"></span></h2>
       <p class="residency-label" data-static>Out-of-state costs <span aria-hidden="true">·</span> Shortest first</p>
       <div class="segmented residency-control" role="group" aria-label="Residency" data-enhanced hidden>
         <button type="button" data-residency="in" aria-pressed="false">In-state</button>

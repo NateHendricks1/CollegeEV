@@ -1,5 +1,6 @@
 ---
 import type { College } from "../lib/college.ts";
+import majorData from "../../public/data/majors.json";
 
 interface Props { colleges: College[]; }
 const { colleges } = Astro.props;
@@ -70,6 +71,18 @@ const states = [...new Set(colleges.map(c => c.state))]
 <svg class="filter-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 4.5 6 8l4-3.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
   </button>
   <div id="filter-panel" class="filter-panel" data-open="false">
+  <div class="control major-control">
+    <label for="college-major">Major</label>
+    <select id="college-major">
+      <option value="">All majors</option>
+      {majorData.majors.filter(m => m.kind === "area").map(area => (
+        <optgroup label={area.name}>
+          <option value={area.id}>{area.name} (all programs)</option>
+          {majorData.majors.filter(m => m.kind === "major" && m.area === area.id).map(m => <option value={m.id}>{m.name}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  </div>
   <div class="control">
     <label for="college-type">College type</label>
     <select id="college-type">
@@ -106,7 +119,7 @@ const states = [...new Set(colleges.map(c => c.state))]
 <style>
   .list-controls {
     display: grid;
-    grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) minmax(160px, 1fr);
+    grid-template-columns: minmax(180px, 1.6fr) minmax(180px, 1.4fr) minmax(130px, 1fr) minmax(150px, 1fr);
     gap: var(--space-3);
     padding-block: var(--space-4);
     border-top: var(--border);
@@ -149,6 +162,7 @@ const states = [...new Set(colleges.map(c => c.state))]
       margin-bottom: var(--space-3);
     }
     .search-control { grid-column: 1 / -1; }
+    .major-control { grid-column: 1 / -1; }
     .mobile-sort { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); grid-column: 1 / -1; }
     .mobile-sort select { max-width: none; }
     input, select { font-size: 16px; height: 44px; }

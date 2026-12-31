@@ -11,6 +11,20 @@ interface View {
   type: Kind;
   state: string;
   q: string;
+  major: string;
+}
+
+type Reason = "suppressed" | "not-reported";
+interface MajorData {
+  ids: number[];
+  majors: { id: string; name: string; kind: "major" | "area"; earnings: (number | null)[]; missing: (Reason | null)[] }[];
+}
+interface Metrics {
+  earnings: number | null;
+  earningsReason: Reason | null;
+  rank: number | null;
+  cost: number | null;
+  payback: number | null;
 }
 
 const source = document.getElementById("college-data");
@@ -24,6 +38,7 @@ if (source && table) {
   const search = el<HTMLInputElement>("college-search");
   const type = el<HTMLSelectElement>("college-type");
   const state = el<HTMLSelectElement>("college-state");
+  const majorSelect = el<HTMLSelectElement>("college-major");
   const filterToggle = el<HTMLButtonElement>("filter-toggle");
   const filterPanel = el<HTMLDivElement>("filter-panel");
   const filterLabel = el<HTMLSpanElement>("filter-toggle-label");
@@ -83,6 +98,7 @@ if (source && table) {
       type: typeParam === "public" || typeParam === "private" ? typeParam : "all",
       state: validStates.has(st) ? st : "",
       q: p.get("q") || "",
+      major: p.get("major") || "",
     };
   }
 
@@ -96,14 +112,64 @@ if (source && table) {
     if (view.type !== "all") p.set("type", view.type);
     if (view.state) p.set("state", view.state);
     if (view.q) p.set("q", view.q);
+    if (view.major) p.set("major", view.major);
     const query = p.toString();
     window.history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
   }
 
-  function selected(c: College) {
-    return view.res === "out"
-      ? { rank: c.rank, cost: c.costOutOfState, payback: c.paybackOutOfState }
-      : { rank: c.inStateRank, cost: c.costInState, payback: c.paybackInState };
+  let majorData: MajorData | null = null;
+  let majorPromise: Promise<void> | null = null;
+  const collator = new Intl.Collator("en-US", { sensitivity: "base" });
+
+  function loadMajors(): Promise<void> {
+    if (!majorPromise) {
+      majorPromise = fetch("/data/majors.json")
+        .then(r => { if (!r.ok) throw new Error("majors " + r.status); return r.json(); })
+        .then((d: MajorData) => { majorData = d; })
+        .catch(() => { majorData = null; });
+    }
+    return majorPromise;
+  }
+
+  function currentMajor() {
+    if (!view.major || !majorData) return null;
+    return majorData.majors.find(m => m.id === view.major) ?? null;
+  }
+
+  // Metrics for the current major and residency. Without a major these are the institution-level values.
+  let metrics = new Map<number, Metrics>();
+  function computeMetrics() {
+    const major = currentMajor();
+    const out = view.res === "out";
+    metrics = new Map();
+    for (const c of colleges) {
+      const cost = out ? c.costOutOfState : c.costInState;
+      let earnings = c.earnings4yr;
+      let earningsReason: Reason | null = c.missing.MD_EARN_WNE_4YR ?? null;
+      if (major && majorData) {
+        const i = majorData.ids.indexOf(c.id);
+        earnings = i >= 0 ? major.earnings[i] ?? null : null;
+        earningsReason = earnings === null ? ((i >= 0 ? major.missing[i] : null) ?? "not-reported") : null;
+      }
+      const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
+      metrics.set(c.id, {
+        earnings, earningsReason, cost, payback,
+        rank: major ? null : (out ? c.rank : c.inStateRank),
+      });
+    }
+    if (major) {
+      const ranked = colleges.filter(c => metrics.get(c.id)!.payback !== null).sort((a, b) =>
+        metrics.get(a.id)!.payback! - metrics.get(b.id)!.payback! ||
+        (metrics.get(b.id)!.earnings ?? 0) - (metrics.get(a.id)!.earnings ?? 0) ||
+        collator.compare(a.displayName, b.displayName) || a.id - b.id,
+      );
+      ranked.forEach((c, i) => { metrics.get(c.id)!.rank = i + 1; });
+    }
+  }
+  computeMetrics();
+
+  function selected(c: College): Metrics {
+    return metrics.get(c.id)!;
   }
 
   function node(tag: string, className: string, text?: string): HTMLElement {
@@ -124,6 +190,8 @@ if (source && table) {
   }
 
   function updateResidencyRows() {
+    computeMetrics();
+    const major = currentMajor();
     const values = colleges.map(c => selected(c).payback).filter((v): v is number => v !== null).sort((a, b) => a - b);
     const max = values.length ? values[values.length - 1]! : 0;
     const threshold = values.length ? values[Math.ceil(values.length * 0.75)]! : Infinity;
@@ -136,6 +204,11 @@ if (source && table) {
       const rank = row.cells[0]!;
       const cost = row.querySelector<HTMLElement>(".cell-cost")!;
       const payback = row.querySelector<HTMLElement>(".cell-payback")!;
+      const earningsCell = row.querySelector<HTMLElement>(".cell-earnings")!;
+      earningsCell.replaceChildren(
+        node("span", "mobile-detail", "Earnings "),
+        v.earnings === null ? missing([v.earningsReason ?? undefined]) : node("span", "num", money(v.earnings)),
+      );
 
       if (v.rank !== null) rank.textContent = String(v.rank);
       else {
@@ -157,7 +230,7 @@ if (source && table) {
 
       if (v.payback === null) {
         const wrap = node("span", "payback is-missing");
-        wrap.append(missing([c.missing.MD_EARN_WNE_4YR, ...costReasons]));
+        wrap.append(missing([v.earningsReason ?? undefined, ...costReasons]));
         payback.replaceChildren(wrap);
       } else {
         const long = v.payback >= threshold;
@@ -181,7 +254,7 @@ if (source && table) {
     const best = colleges.filter(c => selected(c).payback !== null)
       .sort((a, b) => selected(a).rank! - selected(b).rank!)[0];
     const heroNumber = document.querySelector<HTMLElement>(".hero-number")!;
-    document.querySelector<HTMLElement>(".hero-label")!.textContent = "Shortest payback · " + label;
+    document.querySelector<HTMLElement>(".hero-label")!.textContent = "Shortest payback · " + label + (major ? " · " + major.name : "");
     heroNumber.textContent = best ? selected(best).payback!.toFixed(1) : "—";
     const detail = document.querySelector<HTMLElement>(".hero-detail");
     if (detail) {
@@ -195,11 +268,16 @@ if (source && table) {
     el("cost-heading-label").textContent = out ? "Annual out-of-state cost" : "Annual in-state cost";
     table!.querySelector("caption")!.textContent =
       "Colleges showing " + label.toLowerCase() + " costs. Rank is the payback rank for " + label.toLowerCase() +
-      ". Payback is four years of full cost of attendance divided by median graduate earnings.";
+      ". Payback is four years of full cost of attendance divided by median graduate earnings." +
+      (major ? " Earnings are for " + major.name + " graduates." : "");
+    el("earnings-heading-label").textContent = major ? major.name + " earnings" : "Median earnings";
+    const majorLabel = document.getElementById("list-major-label")!;
+    majorLabel.textContent = major ? " · " + major.name : "";
   }
 
   function syncControls() {
-    const activeFilters = Number(view.type !== "all") + Number(view.state !== "");
+    const activeFilters = Number(view.type !== "all") + Number(view.state !== "") + Number(view.major !== "");
+    if (majorSelect.value !== view.major) majorSelect.value = view.major;
     if (activeFilters > 0) {
       const badge = document.createElement("span");
       badge.className = "num";
@@ -259,7 +337,7 @@ if (source && table) {
     const sorted = [...colleges].sort((a, b) => {
       const metric = (c: College): number | null => {
         const v = selected(c);
-        return view.sort === "earnings" ? c.earnings4yr : view.sort === "cost" ? v.cost : v.payback;
+        return view.sort === "earnings" ? v.earnings : view.sort === "cost" ? v.cost : v.payback;
       };
       const av = metric(a), bv = metric(b);
       if (av === null && bv !== null) return 1;
@@ -280,15 +358,23 @@ if (source && table) {
       body.appendChild(row);
     }
 
-    count.replaceChildren(
-      "Showing ", node("span", "num", String(shown)), " of ", node("span", "num", String(colleges.length)),
-    );
+    if (currentMajor()) {
+      const withData = sorted.filter(c => {
+        const row = rows.get(c.id)!;
+        return !row.hidden && selected(c).earnings !== null;
+      }).length;
+      count.replaceChildren("Showing ", node("span", "num", String(withData)), " with data");
+    } else {
+      count.replaceChildren(
+        "Showing ", node("span", "num", String(shown)), " of ", node("span", "num", String(colleges.length)),
+      );
+    }
     empty.hidden = shown !== 0;
     table!.hidden = shown === 0;
     // With JavaScript, the interactive sort row replaces the static mobile label.
     mobileLabel.hidden = true;
     mobileSortRow.hidden = shown === 0;
-    reset.hidden = shown === 0 || !(view.type !== "all" || view.state || view.q);
+    reset.hidden = shown === 0 || !(view.type !== "all" || view.state || view.q || view.major);
 
     const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost" };
     document.getElementById("list-sort-label")!.textContent = titles[view.sort];
@@ -313,10 +399,21 @@ if (source && table) {
 
   function change(next: Partial<View>) {
     const residencyChanged = next.res !== undefined && next.res !== view.res;
+    const majorChanged = next.major !== undefined && next.major !== view.major;
     const sortingChanged = next.sort !== undefined || next.dir !== undefined;
     view = { ...view, ...next };
     writeURL();
-    render({ data: residencyChanged, animate: residencyChanged || sortingChanged });
+    if (view.major && !majorData) {
+      const requested = view.major;
+      loadMajors().then(() => {
+        if (view.major !== requested) return;
+        if (!currentMajor()) { view = { ...view, major: "" }; writeURL(); }
+        render({ data: true });
+      });
+      return;
+    }
+    const dataChanged = residencyChanged || majorChanged;
+    render({ data: dataChanged, animate: dataChanged || sortingChanged });
   }
 
   for (const b of residencyButtons) {
@@ -343,9 +440,11 @@ if (source && table) {
   search.addEventListener("input", () => change({ q: search.value }));
   type.addEventListener("change", () => change({ type: type.value as Kind }));
   state.addEventListener("change", () => change({ state: state.value }));
+  majorSelect.addEventListener("change", () => change({ major: majorSelect.value }));
+  majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
 
   function clearFilters(focusSearch: boolean) {
-    change({ type: "all", state: "", q: "" });
+    change({ type: "all", state: "", q: "", major: "" });
     if (focusSearch) search.focus();
   }
   reset.addEventListener("click", () => clearFilters(true));
@@ -353,6 +452,13 @@ if (source && table) {
 
   window.addEventListener("popstate", () => {
     view = readURL();
+    if (view.major && !majorData) {
+      loadMajors().then(() => {
+        if (!currentMajor()) view = { ...view, major: "" };
+        render({ data: true });
+      });
+      return;
+    }
     render({ data: true });
   });
 
@@ -362,6 +468,14 @@ if (source && table) {
   document.querySelectorAll<HTMLElement>("[data-static]").forEach(n => { n.hidden = true; });
 
   const initial = readURL();
-  render({ data: initial.res === "in" });
-  writeURL();
+  if (initial.major) {
+    loadMajors().then(() => {
+      if (!currentMajor()) { view = { ...view, major: "" }; }
+      render({ data: true });
+      writeURL();
+    });
+  } else {
+    render({ data: initial.res === "in" });
+    writeURL();
+  }
 }
