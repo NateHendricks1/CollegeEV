@@ -9,11 +9,10 @@
 }
 .sort-button:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
 .sort-arrow:empty { display: none; }
-.list-table .col-cost { width: 172px; }
 
 /* List page */
 .list-table .col-payback { width: 220px; }
-.list-table .col-cost { width: 156px; }
+.list-table .col-cost { width: 192px; }
 .list-table .cell-college { font-weight: var(--weight-regular); }
 .list-table .payback-track { width: 152px; }
 .mobile-unit { display: none; }
