@@ -197,8 +197,7 @@ strong, b { font-weight: var(--weight-semibold); }
 }
 
 .title-header {
-  padding-block: var(--space-8) var(--space-6);
-  border-bottom: var(--border);
+  padding-block: var(--space-8) 0;
 }
 .title-header-title {
   font-family: var(--font-sans);
@@ -315,7 +314,7 @@ strong, b { font-weight: var(--weight-semibold); }
   .site-header .container { gap: var(--space-2); }
   .site-nav a { padding-inline: var(--space-2); }
   h1 { font-size: var(--text-2xl); }
-  .title-header { padding-block: var(--space-6) var(--space-4); }
+  .title-header { padding-block: var(--space-6) 0; }
   .title-header-title { font-size: min(var(--text-hero), calc(var(--text-3xl) + var(--text-2xl))); }
   .title-header-description { margin-top: var(--space-3); font-size: var(--text-base); }
   .segmented button { min-height: 40px; padding-inline: var(--space-3); }
