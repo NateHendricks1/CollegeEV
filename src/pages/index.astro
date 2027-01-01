@@ -47,7 +47,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     </div>
 
     <div class="list-notes">
-      <p id="payback-definition"><Nums text="Ranked by median earnings 4 years after graduation. Payback = 4 years of full cost ÷ earnings." /></p>
+      <p id="payback-definition"><span id="ranking-note"><Nums text="Ranked by median earnings 4 years after graduation." /></span> <Nums text="Payback = 4 years of full cost ÷ earnings." /></p>
     </div>
   </section>
   <script type="application/json" id="college-data" is:inline set:html={collegeJSON}></script>

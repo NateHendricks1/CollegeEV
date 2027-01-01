@@ -320,6 +320,23 @@ if (source && table) {
         "Showing ", node("span", "num", String(shown)), " of ", node("span", "num", String(colleges.length)),
       );
     }
+    const note = el<HTMLSpanElement>("ranking-note");
+    const asc = view.dir === "asc";
+    let ranking: string;
+    if (view.sort === "earnings") {
+      ranking = "Ranked by median earnings" + " 4 years after graduation" + (asc ? ", lowest first." : ".");
+    } else if (view.sort === "cost") {
+      ranking = "Ranked by annual " + (view.res === "in" ? "in-state" : "out-of-state") + " cost, " + (asc ? "lowest first." : "highest first.");
+    } else if (view.sort === "debt") {
+      ranking = "Ranked by median debt, " + (asc ? "lowest first." : "highest first.");
+    } else {
+      ranking = "Ranked by payback, " + (asc ? "shortest first." : "longest first.");
+    }
+    if (note.textContent !== ranking) {
+      note.replaceChildren(...ranking.split(/(\$?\d+(?:[,.-]\d+)*)/g).filter(Boolean).map(part =>
+        /^\$?\d+(?:[,.-]\d+)*$/.test(part) ? node("span", "num", part) : document.createTextNode(part)));
+    }
+
     empty.hidden = shown !== 0;
     table!.hidden = shown === 0;
     // With JavaScript, the interactive sort row replaces the static mobile label.
