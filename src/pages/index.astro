@@ -19,7 +19,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
 
 <BaseLayout
   title="CollegeEV — Compare college costs and graduate earnings"
-  description={"Is your college worth it financially? Compare " + colleges.length + " U.S. colleges by full out-of-state cost, median graduate earnings, and payback." + (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "")}
+  description={"Is your college worth it? Compare " + colleges.length + " U.S. colleges by full out-of-state cost, median graduate earnings, and payback." + (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "")}
 >
   <script is:inline>document.documentElement.classList.add("list-pending");</script>
   <header class="title-header">
