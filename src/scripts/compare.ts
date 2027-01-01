@@ -556,19 +556,6 @@ if (source && app) {
       row("Payback (years)", paybackCells, "Years"),
     ]));
 
-    details.append(section("College", [
-      row("Type", selected.map(c => {
-        const cell = node("div", "compare-cell");
-        cell.textContent = c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Not reported";
-        return cell;
-      })),
-      row("Location", selected.map(c => {
-        const cell = node("div", "compare-cell");
-        cell.textContent = c.city + ", " + c.state;
-        return cell;
-      })),
-    ]));
-
     if (selected.length) board.append(details);
 
     // Cards and detail rows share one horizontal scroller on mobile, so their columns always stay aligned.
