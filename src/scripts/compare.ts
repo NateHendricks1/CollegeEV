@@ -77,33 +77,14 @@ if (source && app) {
       : (p.get("c") || "").split(",").map(s => s.trim());
     const next: (Listed | null)[] = [null, null, null];
 
-    if (!separate && !usingDefault) {
-      // Preserve empty positions in new links. Older links only contained valid college slugs.
-      let trailingValid = false;
-      for (let i = 3; i < raw.length; i++) if (bySlug.has(raw[i]!)) trailingValid = true;
-      const hasInvalid = raw.slice(0, 3).some(slug => slug !== "" && !bySlug.has(slug));
-      if (trailingValid || hasInvalid) {
-        const legacy: Listed[] = [];
-        for (const slug of raw.filter(Boolean)) {
-          const college = bySlug.get(slug);
-          if (college && !legacy.some(c => c.slug === college.slug) && legacy.length < 3) legacy.push(college);
-        }
-        legacy.forEach((college, i) => { next[i] = college; });
-      } else {
-        raw.slice(0, 3).forEach((slug, i) => {
-          const college = bySlug.get(slug);
-          if (college && !next.some(c => c?.slug === college.slug)) next[i] = college;
-        });
-      }
-    } else {
-      raw.slice(0, 3).forEach((slug, i) => {
-        const college = bySlug.get(slug);
-        if (college && !next.some(c => c?.slug === college.slug)) next[i] = college;
-      });
-    }
+    raw.slice(0, 3).forEach((slug, i) => {
+      const college = bySlug.get(slug);
+      if (college && !next.some(c => c?.slug === college.slug)) next[i] = college;
+    });
     slots = next;
     res = p.get("res") === "in" ? "in" : "out";
     majorId = readMajorParam(p);
+    if (majorId && !Array.from(majorSelect.options).some(o => o.value === majorId)) majorId = "";
   }
 
   function writeURL() {
@@ -366,8 +347,6 @@ if (source && app) {
     const waiting = !!majorId && !majorData;
     if (waiting) {
       status.textContent = "Loading major data…";
-    } else if (majorId && majorData && !major) {
-      status.textContent = "That major is not in the list. Showing all majors.";
     } else {
       status.textContent = "";
     }
@@ -634,14 +613,25 @@ if (source && app) {
     else render();
   });
 
-  window.addEventListener("popstate", () => {
+  function loadURL() {
     readURL();
-    if (majorId && !majorData) loadMajors().then(() => render());
-    else render();
-  });
+    const hash = window.location.hash;
+    writeURL();
+    if (hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + hash);
+    const refresh = () => {
+      if (majorId && majorData && !currentMajor()) {
+        majorId = "";
+        const currentHash = window.location.hash;
+        writeURL();
+        if (currentHash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + currentHash);
+      }
+      render();
+    };
+    if (majorId && !majorData) loadMajors().then(refresh);
+    else refresh();
+  }
 
-  readURL();
+  window.addEventListener("popstate", loadURL);
   document.querySelectorAll<HTMLElement>("[data-enhanced]").forEach(n => { n.hidden = false; });
-  if (majorId) loadMajors().then(() => render());
-  else render();
+  loadURL();
 }
