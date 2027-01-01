@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/list.css";
 import meta from "../../data/meta.json";
 import data from "../../data/colleges.json";
+import { withBase } from "../lib/base.ts";
 
 const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
 
@@ -20,7 +21,7 @@ const {
 } = Astro.props;
 const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : Astro.url.pathname + "/";
 const canonical = new URL(path, Astro.site).href;
-const socialImage = new URL("/og.png", Astro.site).href;
+const socialImage = new URL(withBase("/og.png"), Astro.site).href;
 const best = data.find(c => c.rank === 1);
 const socialAlt = "CollegeEV. Is your college worth it financially? Compare its full cost with what graduates earn." +
   (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "");
@@ -36,11 +37,11 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
     {!noindex && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="icon" href={withBase("/favicon.ico")} sizes="16x16 32x32 48x48" />
+    <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} sizes="180x180" />
+    <link rel="manifest" href={withBase("/site.webmanifest")} />
+    <link rel="sitemap" href={withBase("/sitemap.xml")} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CollegeEV" />
     <meta property="og:locale" content="en_US" />
@@ -57,10 +58,10 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={socialAlt} />
-    <link rel="preload" href="/fonts/instrument-sans-400.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-    <link rel="preload" href="/fonts/instrument-sans-600.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-    <link rel="preload" href="/fonts/geist-mono-400.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-    <link rel="preload" href="/fonts/geist-mono-500.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={withBase("/fonts/instrument-sans-400.woff2")} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={withBase("/fonts/instrument-sans-600.woff2")} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={withBase("/fonts/geist-mono-400.woff2")} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={withBase("/fonts/geist-mono-500.woff2")} as="font" type="font/woff2" crossorigin="anonymous" />
     <title>{title}</title>
   </head>
   <body>
@@ -68,16 +69,16 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
     <div class="site">
       <header class="site-header">
         <div class="container">
-          <a class="wordmark" href="/">
+          <a class="wordmark" href={withBase("/")}>
             <svg class="wordmark-mark" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
               <path d="M1 3h18v3H1zM1 9h12v3H1zM1 15h6v3H1z" fill="currentColor" />
             </svg>
             CollegeEV
           </a>
           <nav class="site-nav" aria-label="Primary">
-            <a href="/" aria-current={path === "/" ? "page" : undefined}>The List</a>
-            <a href="/compare/" aria-current={path.startsWith("/compare") ? "page" : undefined}>Compare</a>
-            <a href="/faq/" aria-current={path === "/faq/" ? "page" : undefined}>FAQ</a>
+            <a href={withBase("/")} aria-current={path === withBase("/") ? "page" : undefined}>The List</a>
+            <a href={withBase("/compare/")} aria-current={path.startsWith(withBase("/compare")) ? "page" : undefined}>Compare</a>
+            <a href={withBase("/faq/")} aria-current={path === withBase("/faq/") ? "page" : undefined}>FAQ</a>
           </nav>
           {context && <span class="site-header-note">{context}</span>}
         </div>
@@ -88,7 +89,7 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
       <footer class="site-footer">
         <div class="container">
           <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>, released <time class="num" datetime={meta.releaseDate}>{releaseDate}</time>.</p>
-          <a class="footer-link" href="/methodology/" aria-current={Astro.url.pathname.startsWith("/methodology") ? "page" : undefined}>Methodology</a>
+          <a class="footer-link" href={withBase("/methodology/")} aria-current={Astro.url.pathname.startsWith(withBase("/methodology")) ? "page" : undefined}>Methodology</a>
           <p class="footer-disclaimer">CollegeEV is independent and not affiliated with any college listed. College names are trademarks of their respective owners.</p>
         </div>
       </footer>

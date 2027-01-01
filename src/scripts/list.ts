@@ -1,3 +1,4 @@
+import { withBase } from "../lib/base.ts";
 import type { College } from "../lib/college.ts";
 import { enhanceMajorSelect } from "./major-select.ts";
 import { readMajorParam } from "../lib/major-ids.ts";
@@ -96,7 +97,7 @@ if (source && table) {
 
   function loadMajors(): Promise<void> {
     if (!majorPromise) {
-      majorPromise = fetch("/data/majors.json")
+      majorPromise = fetch(withBase("/data/majors.json"))
         .then(r => { if (!r.ok) throw new Error("majors " + r.status); return r.json(); })
         .then((d: MajorData) => { majorData = d; })
         .catch(() => { majorData = null; });

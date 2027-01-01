@@ -1,3 +1,4 @@
+import { withBase } from "../lib/base.ts";
 type Metric = "earnings" | "cost" | "debt" | "payback";
 interface Context {
   res: "in" | "out";
@@ -113,7 +114,7 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
     }
     if (shown === "payback") {
       const link = document.createElement("a");
-      link.href = "/methodology/";
+      link.href = withBase("/methodology/");
       link.className = "column-explainer-link";
       link.textContent = "Read the methodology →";
       pop.append(link);

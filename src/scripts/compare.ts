@@ -1,3 +1,4 @@
+import { withBase } from "../lib/base.ts";
 import type { College } from "../lib/college.ts";
 import { createCombobox } from "./combobox.ts";
 import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
@@ -53,7 +54,7 @@ if (source && app) {
 
   function loadMajors(): Promise<void> {
     if (!majorPromise) {
-      majorPromise = fetch("/data/majors.json")
+      majorPromise = fetch(withBase("/data/majors.json"))
         .then(r => { if (!r.ok) throw new Error("majors " + r.status); return r.json(); })
         .then((d: MajorData) => { majorData = d; })
         .catch(() => { majorData = null; majorPromise = null; });

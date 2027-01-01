@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../lib/base.ts";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import data from "../../data/colleges.json";
 import majorData from "../../public/data/majors.json";
@@ -22,7 +23,7 @@ const areas = majorData.majors.filter(m => m.kind === "area");
     </header>
 
     <noscript>
-      <p class="compare-noscript">Comparing colleges needs JavaScript. <a href="/">Open the college list</a> to see every college's payback, earnings, and cost.</p>
+      <p class="compare-noscript">Comparing colleges needs JavaScript. <a href={withBase("/")}>Open the college list</a> to see every college's payback, earnings, and cost.</p>
     </noscript>
 
     <div class="compare-app" data-enhanced hidden>
