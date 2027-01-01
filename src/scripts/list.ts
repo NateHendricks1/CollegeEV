@@ -264,7 +264,10 @@ if (source && table) {
     majorLabel.textContent = major ? " · " + major.name : "";
   }
 
+  let explainers: { update(): void } | undefined;
+
   function syncControls() {
+    explainers?.update();
     if (majorSelect.value !== view.major) majorSelect.value = view.major;
     majorPicker?.sync();
     if (search.value !== view.q) search.value = view.q;
@@ -451,4 +454,14 @@ if (source && table) {
     render({ data: initial.res === "in" });
     writeURL();
   }
+  // Load explainers after the initial list is interactive.
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      import("./column-explainers.ts").then(({ createColumnExplainers }) => {
+        explainers = createColumnExplainers(table, () => ({ res: view.res, major: currentMajor() }));
+      }).catch(() => {
+        // The definitions below the list remain available if the module cannot load.
+      });
+    }, 0);
+  });
 }
