@@ -342,7 +342,7 @@ if (source && table) {
     // With JavaScript, the interactive sort row replaces the static mobile label.
     mobileLabel.hidden = true;
     mobileSortRow.hidden = shown === 0;
-    reset.hidden = shown === 0 || !(view.q || view.major);
+    reset.hidden = shown === 0 || !(view.q || view.major || view.res !== "out" || view.sort !== "earnings" || view.dir !== "desc");
 
     const major = currentMajor();
     const reverse = view.dir !== defaultDir(view.sort)
@@ -410,7 +410,10 @@ if (source && table) {
   const majorPicker = enhanceMajorSelect(majorSelect, loadMajors);
 
   function clearFilters(focusSearch: boolean) {
-    change({ q: "", major: "" });
+    change({ q: "", major: "", res: "out", sort: "earnings", dir: "desc" });
+    if (window.location.search || window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     if (focusSearch) search.focus();
   }
   reset.addEventListener("click", () => clearFilters(true));
