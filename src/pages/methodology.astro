@@ -12,7 +12,7 @@ const example = colleges.find(c => c.displayName === "Georgia Tech" && c.payback
 const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLocaleString("en-US");
 const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
 ---
-<BaseLayout title="Methodology | CollegeEV" description="How CollegeEV calculates full college costs and payback from U.S. Department of Education College Scorecard data.">
+<BaseLayout title="Methodology | CollegeEV" description="How CollegeEV ranks colleges by graduate earnings and calculates full college costs and payback from U.S. Department of Education College Scorecard data.">
   <div class="method">
     <header class="method-header">
       <a class="back" href={withBase("/")}><span aria-hidden="true">←</span> Back to colleges</a>
@@ -28,10 +28,15 @@ const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "
       </div>
     </header>
 
+    <section class="block" aria-labelledby="earnings-title">
+      <h2 id="earnings-title"><span class="index num" aria-hidden="true">01</span> Earnings</h2>
+      <p><Nums text="Colleges are ranked by default by median graduate earnings 4 years after graduation, from highest to lowest. When you select a major or broad area, the list uses earnings for that major or area instead. Ties are broken alphabetically, and colleges without earnings data are unranked." /></p>
+    </section>
+
     <section class="block split" aria-labelledby="payback-title">
       <div>
-        <h2 id="payback-title"><span class="index num" aria-hidden="true">01</span> Payback</h2>
-        <p><Nums text="Payback is the number of years of median graduate earnings equal to 4 years of full cost of attendance. Shorter payback ranks first. The default ranking uses out-of-state costs; visitors can switch to in-state costs." /></p>
+        <h2 id="payback-title"><span class="index num" aria-hidden="true">02</span> Payback</h2>
+        <p><Nums text="Payback is the number of years of median graduate earnings equal to 4 years of full cost of attendance. It is a secondary metric: you can sort the list by payback, from shortest to longest. Costs and payback use out-of-state prices by default; visitors can switch to in-state costs." /></p>
         <p class="formula">
           <span>Payback (years) =</span>
           <span class="fraction"><span><span class="num">4</span> × annual full cost</span><span>median graduate earnings</span></span>
