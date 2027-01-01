@@ -6,6 +6,7 @@ import Nums from "../components/Nums.astro";
 
 import data from "../../data/colleges.json";
 import type { College } from "../lib/college.ts";
+import { withBase } from "../lib/base.ts";
 
 const colleges = (data as College[]).slice().sort((a, b) => {
   if (a.rank === null && b.rank === null) return 0;
@@ -50,10 +51,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     </div>
 
     <div class="list-notes">
-      <p id="payback-definition">Payback (yrs) is the number of years of median earnings needed to cover <span class="num">4</span> years of full cost: annual cost × <span class="num">4</span> ÷ median earnings. Rank always reflects the selected residency's payback. The default view uses out-of-state costs; switch to in-state to see in-state costs and rankings.</p>
-      <p>Earnings are medians for federally aided graduates working <span class="num">4</span> years after finishing, in <span class="num">2024</span> dollars. Cost is the calculated <span class="num">2025–26</span> full cost of attendance: tuition and fees, books, room and board, and other living expenses, before financial aid. Private colleges show their single cost.</p>
-      <p id="debt-definition"><span id="debt-scope">Median debt is the college-wide median for graduates.</span> It covers federal student loans only and counts only graduates who borrowed them. Debt is context and is not part of payback or rank.</p>
-      <p>Red marks the quarter of ranked colleges with the longest payback. All bars use the same scale. Costs vary by program and year; check each college's own cost page.</p>
+      <p id="payback-definition"><Nums text="Payback = 4 years of full cost ÷ median earnings 4 years after graduation. Red marks the slowest quarter." /> <span class="notes-hover">Hover a column for details,</span><span class="notes-touch">Tap ⓘ for details,</span> or see <a href={withBase("/methodology/")}>Methodology</a>.</p>
     </div>
   </section>
   <script type="application/json" id="college-data" is:inline set:html={collegeJSON}></script>
@@ -82,7 +80,13 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
   }
   .list-section { padding-top: var(--space-8); }
   .static-residency { margin-bottom: var(--space-3); color: var(--color-secondary); font-size: var(--text-sm); }
-  .list-notes { margin-top: var(--space-4); display: grid; gap: var(--space-2); color: var(--color-secondary); font-size: var(--text-xs); max-width: 960px; }
+  .list-notes { margin-top: var(--space-4); color: var(--color-secondary); font-size: var(--text-xs); }
+  .list-notes a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+  .notes-touch { display: none; }
+  @media (max-width: 720px), (hover: none) {
+    .notes-hover { display: none; }
+    .notes-touch { display: inline; }
+  }
   .mobile-table-label { display: none; }
   @media (max-width: 720px) {
   .empty-results {

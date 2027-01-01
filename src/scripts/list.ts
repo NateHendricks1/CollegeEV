@@ -443,7 +443,7 @@ if (source && table) {
       import("./column-explainers.ts").then(({ createColumnExplainers }) => {
         explainers = createColumnExplainers(table, () => ({ res: view.res, major: currentMajor() }));
       }).catch(() => {
-        // The definitions below the list remain available if the module cannot load.
+        // The note below the list remains available if the module cannot load.
       });
     }, 0);
   });
