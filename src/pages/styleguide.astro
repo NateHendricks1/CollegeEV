@@ -1,13 +1,12 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Nums from "../components/Nums.astro";
 import colleges from "../../data/colleges.json";
 
 const pick = [1, 2, 10, 35, 38, 100];
 const samples = colleges.filter((c) => c.rank !== null && pick.includes(c.rank));
 const inSort = [...colleges].filter(c => c.paybackInState !== null).sort((a, b) => a.paybackInState! - b.paybackInState!);
 const outSort = [...colleges].filter(c => c.paybackOutOfState !== null).sort((a, b) => a.paybackOutOfState! - b.paybackOutOfState!);
-const bestIn = inSort[0]!;
-const bestOut = outSort[0]!;
 const maxIn = Math.max(...inSort.map(c => c.paybackInState!));
 const maxOut = Math.max(...outSort.map(c => c.paybackOutOfState!));
 const longIn = new Set(inSort.slice(Math.ceil(inSort.length * 0.75)).map(c => c.id));
@@ -31,27 +30,13 @@ const types = [
   { label: "Caption", token: "--text-xs", size: 12, sample: "Earnings four years after completion" },
 ];
 const spacing = [4, 8, 12, 16, 24, 32, 48, 64];
-const heroData = JSON.stringify({
-  in: { payback: year(bestIn.paybackInState), name: bestIn.displayName, cost: money(bestIn.costInState) },
-  out: { payback: year(bestOut.paybackOutOfState), name: bestOut.displayName, cost: money(bestOut.costOutOfState) },
-});
 ---
 
 <BaseLayout title="Style guide | CollegeEV" description="CollegeEV design system review page." noindex context="Style guide">
   <h1 class="sr-only">CollegeEV style guide</h1>
-  <section class="hero" aria-label="Sample hero">
-    <div>
-      <p class="hero-label">Shortest payback, full cost of attendance</p>
-      <p class="hero-figure">
-        <span class="hero-number num" id="hero-number">{year(bestOut.paybackOutOfState)}</span>
-        <span class="hero-unit">years</span>
-      </p>
-    </div>
-    <div class="hero-detail">
-      <p class="hero-college" id="hero-college">{bestOut.displayName}</p>
-      <p class="hero-meta"><span id="hero-residency">Out-of-state</span> · <span class="num" id="hero-cost">{money(bestOut.costOutOfState)}</span> per year</p>
-    </div>
-    <p class="hero-thesis">Is your college worth it financially? Compare its full cost with what graduates earn.</p>
+  <section class="title-header" aria-label="Sample title header">
+    <p class="title-header-title">College<span class="title-header-accent">EV</span></p>
+    <p class="title-header-description"><Nums text="Is your college worth it financially? Compare what 100 top U.S. colleges cost with what their graduates earn." /></p>
   </section>
 
   <section class="guide-section" aria-labelledby="table-heading">
@@ -194,7 +179,6 @@ const heroData = JSON.stringify({
     </section>
   </div>
 
-  <script type="application/json" id="hero-data" is:inline set:html={heroData}></script>
 </BaseLayout>
 
 <script>import "../scripts/styleguide.ts";</script>

@@ -234,20 +234,6 @@ if (source && table) {
       }
     }
 
-    const best = colleges.filter(c => selected(c).payback !== null)
-      .sort((a, b) => selected(a).rank! - selected(b).rank!)[0];
-    const heroNumber = document.querySelector<HTMLElement>(".hero-number")!;
-    document.querySelector<HTMLElement>(".hero-label")!.textContent = "Shortest payback · " + label + (major ? " · " + major.name : "");
-    heroNumber.textContent = best ? selected(best).payback!.toFixed(1) : "—";
-    const detail = document.querySelector<HTMLElement>(".hero-detail");
-    if (detail) {
-      detail.hidden = !best;
-      if (best) {
-        detail.querySelector(".hero-college")!.textContent = best.displayName;
-        const meta = detail.querySelector(".hero-meta")!;
-        meta.replaceChildren(label + " · ", node("span", "num", money(selected(best).cost!)), " per year");
-      }
-    }
     el("cost-heading-label").textContent = out ? "Annual out-of-state cost" : "Annual in-state cost";
     table!.querySelector("caption")!.textContent =
       "Colleges showing " + label.toLowerCase() + " costs. Rank is the payback rank for " + label.toLowerCase() +
@@ -442,6 +428,8 @@ if (source && table) {
   controls.hidden = false;
   document.querySelectorAll<HTMLElement>("[data-enhanced]").forEach(n => { n.hidden = false; });
   document.querySelectorAll<HTMLElement>("[data-static]").forEach(n => { n.hidden = true; });
+  document.querySelector<HTMLElement>(".mobile-table-label")!.hidden = true;
+  document.documentElement.classList.remove("list-pending");
 
   const initial = readURL();
   if (initial.major) {

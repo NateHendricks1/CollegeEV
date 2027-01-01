@@ -1,4 +1,3 @@
-  const heroes = JSON.parse(document.getElementById("hero-data")?.textContent || "{}");
   const table = document.querySelector<HTMLTableSectionElement>("#sample-table tbody")!;
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-residency]");
 
@@ -17,10 +16,6 @@
       payback.classList.toggle("is-long", payback.getAttribute("data-" + mode + "-long") === "true");
       table.appendChild(row);
     }
-    document.getElementById("hero-number")!.textContent = heroes[mode].payback;
-    document.getElementById("hero-college")!.textContent = heroes[mode].name;
-    document.getElementById("hero-cost")!.textContent = heroes[mode].cost;
-    document.getElementById("hero-residency")!.textContent = mode === "in" ? "In-state" : "Out-of-state";
   }
   for (const button of buttons) {
     button.addEventListener("click", () => setResidency(button.dataset.residency === "out" ? "out" : "in"));
