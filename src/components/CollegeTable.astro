@@ -1,13 +1,13 @@
 ---
 import type { College } from "../lib/college.ts";
 import MissingValue from "./MissingValue.astro";
+import { earningsRanks, sortByEarnings } from "../lib/ranking.ts";
 
 interface Props { colleges: College[]; }
 const { colleges } = Astro.props;
-const ranked = colleges.filter(c => c.paybackOutOfState !== null);
-const max = Math.max(0, ...ranked.map(c => c.paybackOutOfState!));
-const byPayback = [...ranked].sort((a, b) => a.paybackOutOfState! - b.paybackOutOfState!);
-const threshold = byPayback[Math.ceil(byPayback.length * 0.75)]?.paybackOutOfState ?? Infinity;
+const ordered = sortByEarnings(colleges);
+const ranks = earningsRanks(colleges);
+const max = Math.max(0, ...colleges.map(c => c.earnings4yr ?? 0));
 const costFields = (c: College) => [
   "TUITIONFEE_OUT", "BOOKSUPPLY",
   ...(c.livingArrangement === "off-campus" ? ["ROOMBOARD_OFF", "OTHEREXPENSE_OFF"] : ["ROOMBOARD_ON", "OTHEREXPENSE_ON"]),
@@ -16,7 +16,7 @@ const costFields = (c: College) => [
 ---
 
 <table class="data-table responsive list-table" id="college-list" role="table">
-  <caption class="sr-only">Colleges ranked by out-of-state payback, from shortest to longest. Payback is four years of full cost of attendance divided by median graduate earnings.</caption>
+  <caption class="sr-only">Colleges ranked by median earnings, from highest to lowest. Payback is four years of full cost of attendance divided by median graduate earnings.</caption>
   <colgroup>
     <col class="col-rank" />
     <col />
@@ -29,9 +29,9 @@ const costFields = (c: College) => [
     <tr role="row">
       <th scope="col" role="columnheader" class="left">Rank</th>
       <th scope="col" role="columnheader" class="left">College</th>
-      <th scope="col" role="columnheader">
-        <span data-static>Median earnings</span>
-        <button class="sort-button" type="button" data-sort="earnings" data-enhanced hidden><span id="earnings-heading-label">Median earnings</span> <span class="sort-arrow" aria-hidden="true"></span></button>
+      <th scope="col" role="columnheader" aria-sort="descending" aria-describedby="payback-definition">
+        <span data-static>Median earnings <span aria-hidden="true">↓</span></span>
+        <button class="sort-button" type="button" data-sort="earnings" aria-describedby="payback-definition" data-enhanced hidden><span id="earnings-heading-label">Median earnings</span> <span class="sort-arrow" aria-hidden="true">↓</span></button>
       </th>
       <th scope="col" role="columnheader">
         <span data-static>Annual out-of-state cost</span>
@@ -41,22 +41,22 @@ const costFields = (c: College) => [
         <span data-static>Median debt</span>
         <button class="sort-button" type="button" data-sort="debt" data-enhanced hidden><span id="debt-heading-label">Median debt</span> <span class="sort-arrow" aria-hidden="true"></span></button>
       </th>
-      <th scope="col" role="columnheader" aria-sort="ascending" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance">
-        <span data-static>Payback (yrs) <span aria-hidden="true">↑</span></span>
-        <button class="sort-button" type="button" data-sort="payback" aria-describedby="payback-definition" title="Years of median earnings to cover 4 years of full cost of attendance" data-enhanced hidden>Payback (yrs) <span class="sort-arrow" aria-hidden="true">↑</span></button>
+      <th scope="col" role="columnheader" title="Years of median earnings to cover 4 years of full cost of attendance">
+        <span data-static>Payback (yrs)</span>
+        <button class="sort-button" type="button" data-sort="payback" title="Years of median earnings to cover 4 years of full cost of attendance" data-enhanced hidden>Payback (yrs) <span class="sort-arrow" aria-hidden="true"></span></button>
       </th>
     </tr>
   </thead>
   <tbody role="rowgroup">
-    {colleges.map(c => {
-      const long = c.paybackOutOfState !== null && c.paybackOutOfState >= threshold;
+    {ordered.map(c => {
       const costReasons = costFields(c).map(f => c.missing[f]);
       const earningsReasons = [c.missing.MD_EARN_WNE_4YR];
-      const width = c.paybackOutOfState === null || max <= 0 ? 0 : Math.max(0, c.paybackOutOfState / max * 100);
+      const width = c.earnings4yr === null || max <= 0 ? 0 : Math.max(0, c.earnings4yr / max * 100);
+      const rank = ranks.get(c.id) ?? null;
       return (
         <tr role="row" data-id={c.id}>
           <td role="cell" class="left num cell-rank">
-            {c.rank !== null ? c.rank : <><span aria-hidden="true">—</span><span class="sr-only">Unranked</span></>}
+            {rank !== null ? rank : <><span aria-hidden="true">—</span><span class="sr-only">Unranked</span></>}
           </td>
           <th role="rowheader" scope="row" class="left cell-college">
             <span class="college-name">{c.displayName}</span>
@@ -67,8 +67,14 @@ const costFields = (c: College) => [
             {c.statusNote && <span class="college-location college-status">{c.statusNote}</span>}
           </th>
           <td role="cell" class="num cell-earnings">
-            <span class="mobile-detail">Earnings </span>
-            <MissingValue value={c.earnings4yr} reasons={earningsReasons} />
+            {c.earnings4yr !== null ? (
+              <span class="earnings">
+                <span class="earnings-track" aria-hidden="true"><span class="earnings-bar" style={"width:" + width.toFixed(2) + "%"}></span></span>
+                <span class="earnings-value num">{"$" + c.earnings4yr.toLocaleString("en-US")}</span>
+              </span>
+            ) : (
+              <span class="earnings is-missing"><MissingValue value={null} reasons={earningsReasons} /></span>
+            )}
           </td>
           <td role="cell" class="num cell-cost">
             <span class="mobile-detail">Cost </span>
@@ -78,18 +84,12 @@ const costFields = (c: College) => [
             <span class="mobile-detail">{c.medianDebt === null ? "Debt: " : "Debt "}</span>
             <MissingValue value={c.medianDebt} reasons={[c.missing.GRAD_DEBT_MDN]} />
           </td>
-          <td role="cell" class="cell-payback">
+          <td role="cell" class="num cell-payback">
+            <span class="mobile-detail">Payback{c.paybackOutOfState === null ? ": " : " "}</span>
             {c.paybackOutOfState !== null ? (
-              <span class:list={["payback", { "is-long": long }]} title={long ? "Among the longest quarter of payback periods" : undefined}>
-                <span class="payback-track" aria-hidden="true"><span class="payback-bar" style={"width:" + width.toFixed(2) + "%"}></span></span>
-                <span class="payback-value num">{c.paybackOutOfState.toFixed(1)}<span class="sr-only"> years</span></span>
-                <span class="mobile-unit" aria-hidden="true">yr</span>
-                {long && <span class="sr-only">, among the longest quarter</span>}
-              </span>
+              <><span class="num">{c.paybackOutOfState.toFixed(1)}<span class="sr-only"> years</span></span><span class="mobile-unit" aria-hidden="true"> yr</span></>
             ) : (
-              <span class="payback is-missing">
-                <MissingValue value={null} reasons={[...earningsReasons, ...costReasons]} />
-              </span>
+              <MissingValue value={null} reasons={[...earningsReasons, ...costReasons]} />
             )}
           </td>
         </tr>

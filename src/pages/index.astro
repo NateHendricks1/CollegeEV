@@ -7,20 +7,16 @@ import Nums from "../components/Nums.astro";
 import data from "../../data/colleges.json";
 import type { College } from "../lib/college.ts";
 import { withBase } from "../lib/base.ts";
+import { sortByEarnings } from "../lib/ranking.ts";
 
-const colleges = (data as College[]).slice().sort((a, b) => {
-  if (a.rank === null && b.rank === null) return 0;
-  if (a.rank === null) return 1;
-  if (b.rank === null) return -1;
-  return a.rank - b.rank;
-});
-const best = colleges.find(c => c.paybackOutOfState !== null);
+const colleges = sortByEarnings(data as College[]);
+const best = colleges.find(c => c.earnings4yr !== null);
 const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode(92) + "u003c");
 ---
 
 <BaseLayout
   title="CollegeEV — Compare college costs and graduate earnings"
-  description={"Is your college worth it? Compare " + colleges.length + " U.S. colleges by full out-of-state cost, median graduate earnings, and payback." + (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "")}
+  description={"Is your college worth it? Compare " + colleges.length + " U.S. colleges ranked by median graduate earnings, with annual costs, debt, and payback." + (best ? " Highest median earnings: " + best.displayName + ", $" + best.earnings4yr!.toLocaleString("en-US") + "." : "")}
 >
   <script is:inline>document.documentElement.classList.add("list-pending");</script>
   <header class="title-header">
@@ -29,16 +25,16 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
   </header>
 
   <section class="list-section" aria-label="College rankings">
-    <p class="static-residency" data-static>Out-of-state costs <span aria-hidden="true">·</span> by payback</p>
+    <p class="static-residency" data-static>Out-of-state costs <span aria-hidden="true">·</span> by earnings</p>
     <SortControls colleges={colleges} />
 
     <div class="mobile-table-label" aria-hidden="true">
-      <span>Rank / College</span><span>Payback in years</span>
+      <span>Rank / College</span><span>Median earnings</span>
     </div>
 
     <div id="mobile-sort-row" class="mobile-sort-row" role="group" aria-label="Sort colleges" data-enhanced hidden>
-      <button type="button" data-mobile-sort="payback" aria-pressed="true" aria-label="Payback in years, shortest first">Payback<span class="sort-arrow" aria-hidden="true">↑</span></button>
-      <button type="button" data-mobile-sort="earnings" aria-pressed="false" aria-label="Sort by earnings, highest first">Earnings<span class="sort-arrow" aria-hidden="true"></span></button>
+      <button type="button" data-mobile-sort="earnings" aria-pressed="true" aria-label="Earnings, highest first">Earnings<span class="sort-arrow" aria-hidden="true">↓</span></button>
+      <button type="button" data-mobile-sort="payback" aria-pressed="false" aria-label="Sort by payback in years, shortest first">Payback<span class="sort-arrow" aria-hidden="true"></span></button>
       <button type="button" data-mobile-sort="cost" aria-pressed="false" aria-label="Sort by cost, lowest first">Cost<span class="sort-arrow" aria-hidden="true"></span></button>
     </div>
 
@@ -51,7 +47,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     </div>
 
     <div class="list-notes">
-      <p id="payback-definition"><Nums text="Payback = 4 years of full cost ÷ median earnings 4 years after graduation. Red marks the slowest quarter." /> <span class="notes-hover">Hover a column for details,</span><span class="notes-touch">Tap ⓘ for details,</span> or see <a href={withBase("/methodology/")}>Methodology</a>.</p>
+      <p id="payback-definition"><Nums text="Ranked by median earnings 4 years after graduation. Payback = 4 years of full cost ÷ earnings." /> <span class="notes-hover">Hover a column for details,</span><span class="notes-touch">Tap ⓘ for details,</span> or see <a href={withBase("/methodology/")}>Methodology</a>.</p>
     </div>
   </section>
   <script type="application/json" id="college-data" is:inline set:html={collegeJSON}></script>

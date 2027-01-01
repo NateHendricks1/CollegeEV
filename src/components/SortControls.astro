@@ -32,18 +32,18 @@ const { colleges } = Astro.props;
   <div class="control mobile-sort">
     <label for="college-sort">Sort by</label>
     <select id="college-sort">
-      <option value="payback:asc">Payback: shortest first</option>
-      <option value="payback:desc">Payback: longest first</option>
-      <option value="earnings:desc">Earnings: highest first</option>
+      <option value="earnings:desc" selected>Earnings: highest first</option>
       <option value="earnings:asc">Earnings: lowest first</option>
       <option value="cost:asc">Cost: lowest first</option>
       <option value="cost:desc">Cost: highest first</option>
       <option value="debt:asc">Debt: lowest first</option>
       <option value="debt:desc">Debt: highest first</option>
+      <option value="payback:asc">Payback: shortest first</option>
+      <option value="payback:desc">Payback: longest first</option>
     </select>
   </div>
   <div class="control-summary">
-    <p id="result-count" role="status" aria-live="polite" aria-atomic="true">Showing <span class="num">{colleges.length}</span> of <span class="num">{colleges.length}</span> · by payback</p>
+    <p id="result-count" role="status" aria-live="polite" aria-atomic="true">Showing <span class="num">{colleges.length}</span> of <span class="num">{colleges.length}</span> · by earnings</p>
     <button id="reset-filters" class="text-button" type="button" hidden>Clear all</button>
   </div>
 </div>

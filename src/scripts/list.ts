@@ -1,5 +1,6 @@
 import { withBase } from "../lib/base.ts";
 import type { College } from "../lib/college.ts";
+import { earningsRanks } from "../lib/ranking.ts";
 import { enhanceMajorSelect } from "./major-select.ts";
 import { readMajorParam } from "../lib/major-ids.ts";
 
@@ -67,8 +68,11 @@ if (source && table) {
       window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
     }
     const sortParam = p.get("sort");
-    const sort: Sort = sortParam === "earnings" || sortParam === "cost" || sortParam === "debt" ? sortParam : "payback";
     const dirParam = p.get("dir");
+    const explicit: Sort | null =
+      sortParam === "earnings" || sortParam === "cost" || sortParam === "debt" || sortParam === "payback" ? sortParam : null;
+    // Older links to the reverse payback sort stored only dir=desc.
+    const sort: Sort = explicit ?? (dirParam === "asc" || dirParam === "desc" ? "payback" : "earnings");
     return {
       res: p.get("res") === "in" ? "in" : "out",
       sort,
@@ -83,8 +87,10 @@ if (source && table) {
   function writeURL() {
     const p = new URLSearchParams();
     if (view.res === "in") p.set("res", "in");
-    if (view.sort !== "payback") p.set("sort", view.sort);
-    if (view.sort !== "payback" || view.dir !== "asc") p.set("dir", view.dir);
+    if (view.sort !== "earnings" || view.dir !== defaultDir(view.sort)) {
+      p.set("sort", view.sort);
+      p.set("dir", view.dir);
+    }
     if (view.q) p.set("q", view.q);
     if (view.major) p.set("major", view.major);
     const query = p.toString();
@@ -131,17 +137,11 @@ if (source && table) {
       const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
       metrics.set(c.id, {
         earnings, earningsReason, debt, debtReason, cost, payback,
-        rank: major ? null : (out ? c.rank : c.inStateRank),
+        rank: null,
       });
     }
-    if (major) {
-      const ranked = colleges.filter(c => metrics.get(c.id)!.payback !== null).sort((a, b) =>
-        metrics.get(a.id)!.payback! - metrics.get(b.id)!.payback! ||
-        (metrics.get(b.id)!.earnings ?? 0) - (metrics.get(a.id)!.earnings ?? 0) ||
-        collator.compare(a.displayName, b.displayName) || a.id - b.id,
-      );
-      ranked.forEach((c, i) => { metrics.get(c.id)!.rank = i + 1; });
-    }
+    const ranks = earningsRanks(colleges, c => metrics.get(c.id)!.earnings);
+    for (const c of colleges) metrics.get(c.id)!.rank = ranks.get(c.id) ?? null;
   }
   computeMetrics();
 
@@ -169,29 +169,30 @@ if (source && table) {
   function updateResidencyRows() {
     computeMetrics();
     const major = currentMajor();
-    const values = colleges.map(c => selected(c).payback).filter((v): v is number => v !== null).sort((a, b) => a - b);
-    const max = values.length ? values[values.length - 1]! : 0;
-    const threshold = values.length ? values[Math.ceil(values.length * 0.75)]! : Infinity;
+    const max = Math.max(0, ...colleges.map(c => selected(c).earnings ?? 0));
     const out = view.res === "out";
     const label = out ? "Out-of-state" : "In-state";
 
     for (const c of colleges) {
       const row = rows.get(c.id)!;
       const v = selected(c);
-      const rank = row.cells[0]!;
       const cost = row.querySelector<HTMLElement>(".cell-cost")!;
       const payback = row.querySelector<HTMLElement>(".cell-payback")!;
       const earningsCell = row.querySelector<HTMLElement>(".cell-earnings")!;
-      earningsCell.replaceChildren(
-        node("span", "mobile-detail", "Earnings "),
-        v.earnings === null ? missing([v.earningsReason ?? undefined]) : node("span", "num", money(v.earnings)),
-      );
-
-      if (v.rank !== null) rank.textContent = String(v.rank);
-      else {
-        const dash = node("span", "", "—");
-        dash.setAttribute("aria-hidden", "true");
-        rank.replaceChildren(dash, node("span", "sr-only", "Unranked"));
+      earningsCell.replaceChildren();
+      if (v.earnings !== null) {
+        const wrap = node("span", "earnings");
+        const track = node("span", "earnings-track");
+        track.setAttribute("aria-hidden", "true");
+        const bar = node("span", "earnings-bar");
+        bar.style.width = (max > 0 ? Math.max(0, v.earnings / max * 100) : 0).toFixed(2) + "%";
+        track.append(bar);
+        wrap.append(track, node("span", "earnings-value num", money(v.earnings)));
+        earningsCell.append(wrap);
+      } else {
+        const wrap = node("span", "earnings is-missing");
+        wrap.append(missing([v.earningsReason ?? undefined]));
+        earningsCell.append(wrap);
       }
 
       const debtCell = row.querySelector<HTMLElement>(".cell-debt")!;
@@ -211,33 +212,22 @@ if (source && table) {
         v.cost === null ? missing(costReasons) : node("span", "num", money(v.cost)),
       );
 
+      payback.replaceChildren(node("span", "mobile-detail", v.payback === null ? "Payback: " : "Payback "));
       if (v.payback === null) {
-        const wrap = node("span", "payback is-missing");
-        wrap.append(missing([v.earningsReason ?? undefined, ...costReasons]));
-        payback.replaceChildren(wrap);
+        payback.append(missing([v.earningsReason ?? undefined, ...costReasons]));
       } else {
-        const long = v.payback >= threshold;
-        const wrap = node("span", long ? "payback is-long" : "payback");
-        const track = node("span", "payback-track");
-        track.setAttribute("aria-hidden", "true");
-        const bar = node("span", "payback-bar");
-        bar.style.width = (max > 0 ? Math.max(0, v.payback / max * 100) : 0).toFixed(2) + "%";
-        track.append(bar);
-        const value = node("span", "payback-value num", v.payback.toFixed(1));
+        const value = node("span", "num", v.payback.toFixed(1));
         value.append(node("span", "sr-only", " years"));
-        wrap.append(track, value);
-        if (long) {
-          wrap.title = "Among the longest quarter of payback periods";
-          wrap.append(node("span", "sr-only", ", among the longest quarter"));
-        }
-        payback.replaceChildren(wrap);
+        const unit = node("span", "mobile-unit", " yr");
+        unit.setAttribute("aria-hidden", "true");
+        payback.append(value, unit);
       }
     }
 
     el("cost-heading-label").textContent = out ? "Annual out-of-state cost" : "Annual in-state cost";
     table!.querySelector("caption")!.textContent =
-      "Colleges showing " + label.toLowerCase() + " costs. Rank is the payback rank for " + label.toLowerCase() +
-      ". Payback is four years of full cost of attendance divided by median graduate earnings." +
+      "Colleges showing " + label.toLowerCase() + " costs. Colleges are ranked by median earnings by default; rank numbers reflect the current sort." +
+      " Payback is four years of full cost of attendance divided by median graduate earnings." +
       (major ? " Earnings are for " + major.name + " graduates." : "");
     el("earnings-heading-label").textContent = major ? major.name + " earnings" : "Median earnings";
   }
@@ -304,14 +294,22 @@ if (source && table) {
     });
 
     let shown = 0;
-    for (const c of sorted) {
+    sorted.forEach((c, i) => {
       const row = rows.get(c.id)!;
+      const rank = row.querySelector<HTMLElement>(".cell-rank")!;
+      if (selected(c)[view.sort] !== null) {
+        rank.textContent = String(i + 1);
+      } else {
+        const dash = node("span", "", "—");
+        dash.setAttribute("aria-hidden", "true");
+        rank.replaceChildren(dash, node("span", "sr-only", "Unranked"));
+      }
       const text = normalize(c.displayName + " " + c.name);
       const matches = terms.every(t => text.includes(t));
       row.hidden = !matches;
       if (matches) shown++;
       body.appendChild(row);
-    }
+    });
 
     if (currentMajor()) {
       const withData = sorted.filter(c => {

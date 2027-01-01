@@ -68,7 +68,7 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
     }
   }
 
-  let selectedMetric: Metric = "payback";
+  let selectedMetric: Metric = "earnings";
 
   function renderContent(key: Metric | "all") {
     const focused = pop.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.explainerChoice : undefined;
@@ -78,7 +78,7 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
       choices.className = "column-explainer-choices";
       choices.setAttribute("role", "group");
       choices.setAttribute("aria-label", "Choose an explanation");
-      for (const [k, label] of [["payback", "Payback"], ["earnings", "Earnings"], ["cost", "Cost"], ["debt", "Debt"]] as const) {
+      for (const [k, label] of [["earnings", "Earnings"], ["cost", "Cost"], ["debt", "Debt"], ["payback", "Payback"]] as const) {
         const choice = document.createElement("button");
         choice.type = "button";
         choice.textContent = label;
@@ -273,7 +273,7 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
     if (active?.trigger === info) close();
     else {
       const sorted = table.querySelector<HTMLElement>('th[aria-sort] button[data-sort]')?.dataset.sort;
-      selectedMetric = (sorted as Metric | undefined) ?? "payback";
+      selectedMetric = (sorted as Metric | undefined) ?? "earnings";
       open({ key: "all", anchor: mobile.matches && mobileRow ? mobileRow : info, trigger: info, tapped: true });
     }
   });
