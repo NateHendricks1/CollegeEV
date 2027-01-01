@@ -22,7 +22,7 @@ If the script reports an unreviewed Scorecard release, check the new release aga
 
 ## Deploy to Cloudflare Pages
 
-CollegeEV uses Cloudflare Pages free static hosting. It serves static files only and uses no Functions or server adapter. The repository is connected to Cloudflare Pages through its Git integration: every push to `main` automatically builds and deploys the site to https://collegeev.pages.dev.
+CollegeEV uses Cloudflare Pages free static hosting. It serves static files only and uses no Functions or server adapter. The repository is connected to Cloudflare Pages through its Git integration: every push to `main` automatically builds and deploys the site to https://college-ev.pages.dev.
 
 1. In the Cloudflare dashboard, go to **Workers & Pages**, create a new application, and choose **Pages** → **Connect to Git** (or **Import an existing Git repository**).
 2. Connect your GitHub account and select the CollegeEV repository.

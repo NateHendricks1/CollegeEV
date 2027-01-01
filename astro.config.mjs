@@ -18,7 +18,7 @@ async function files(dir) {
 }
 
 export default defineConfig({
-  site: process.env.ASTRO_SITE || "https://collegeev.pages.dev", // Change the default when the domain is chosen.
+  site: process.env.ASTRO_SITE || "https://college-ev.pages.dev", // Change the default when the domain is chosen.
   ...(process.env.ASTRO_BASE ? { base } : {}),
   output: "static",
   outDir: "./dist",
