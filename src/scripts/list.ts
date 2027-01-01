@@ -119,14 +119,13 @@ if (source && table) {
       const cost = out ? c.costOutOfState : c.costInState;
       let earnings = c.earnings4yr;
       let earningsReason: Reason | null = c.missing.MD_EARN_WNE_4YR ?? null;
-      let debt = c.medianDebt;
-      let debtReason: Reason | null = c.missing.GRAD_DEBT_MDN ?? null;
+      // Always use the institution-level median debt (GRAD_DEBT_MDN).
+      const debt = c.medianDebt;
+      const debtReason: Reason | null = c.missing.GRAD_DEBT_MDN ?? null;
       if (major && majorData) {
         const i = majorData.ids.indexOf(c.id);
         earnings = i >= 0 ? major.earnings[i] ?? null : null;
         earningsReason = earnings === null ? ((i >= 0 ? major.missing[i] : null) ?? "not-reported") : null;
-        debt = i >= 0 ? major.debt[i] ?? null : null;
-        debtReason = debt === null ? ((i >= 0 ? major.debtMissing[i] : null) ?? "not-reported") : null;
       }
       const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
       metrics.set(c.id, {
@@ -240,12 +239,6 @@ if (source && table) {
       ". Payback is four years of full cost of attendance divided by median graduate earnings." +
       (major ? " Earnings are for " + major.name + " graduates." : "");
     el("earnings-heading-label").textContent = major ? major.name + " earnings" : "Median earnings";
-    el("debt-heading-label").textContent = major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt";
-    el("debt-scope").textContent = major
-      ? (major.kind === "area"
-        ? "Area debt is the borrower-weighted average of program median debts in " + major.name + "."
-        : "Program debt is the median debt of " + major.name + " graduates.")
-      : "Median debt is the college-wide median for graduates.";
   }
 
   let explainers: { update(): void } | undefined;

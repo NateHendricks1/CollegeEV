@@ -101,14 +101,13 @@ if (source && app) {
       const cost = out ? c.costOutOfState : c.costInState;
       let earnings = c.earnings4yr;
       let earningsReason: Reason | null = c.missing.MD_EARN_WNE_4YR ?? null;
-      let debt = c.medianDebt;
-      let debtReason: Reason | null = c.missing.GRAD_DEBT_MDN ?? null;
+      // Always use the institution-level median debt (GRAD_DEBT_MDN).
+      const debt = c.medianDebt;
+      const debtReason: Reason | null = c.missing.GRAD_DEBT_MDN ?? null;
       if (major && majorData) {
         const i = majorData.ids.indexOf(c.id);
         earnings = i >= 0 ? major.earnings[i] ?? null : null;
         earningsReason = earnings === null ? ((i >= 0 ? major.missing[i] : null) ?? "not-reported") : null;
-        debt = i >= 0 ? major.debt[i] ?? null : null;
-        debtReason = debt === null ? ((i >= 0 ? major.debtMissing[i] : null) ?? "not-reported") : null;
       }
       const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
       metrics.set(c.id, {
@@ -298,7 +297,7 @@ if (source && app) {
       };
       stat(major ? major.name + " earnings" : "Median earnings", v.earnings, [v.earningsReason], cardEarnBest.has(i), waiting);
       stat("Annual cost", v.cost, costReasons(c), cardCostBest.has(i));
-      stat(major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt", v.debt, [v.debtReason], cardDebtBest.has(i), waiting);
+      stat("Median debt", v.debt, [v.debtReason], cardDebtBest.has(i), waiting);
       head.append(top, hero, stats);
       heads.append(head);
     });
@@ -380,7 +379,7 @@ if (source && app) {
     ]));
 
     const debtBest = bestIndexes(vals.map(v => v.debt), "min");
-    const debtLabel = major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt";
+    const debtLabel = "Median debt";
     board.append(section("Debt", [
       row(debtLabel, selected.map((c, i) => moneyCell(vals[i]!.debt, [vals[i]!.debtReason], debtBest.has(i)))),
     ]));

@@ -59,13 +59,9 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
         };
       case "debt":
         return {
-          title: major ? (major.kind === "area" ? "Area debt" : "Program debt") : "Median debt",
-          body: (major
-              ? (major.kind === "area"
-                ? "The average of program median federal student loan debts in " + major.name + ", weighted by the number of borrowers."
-                : "The median federal student loan debt of " + major.name + " graduates who borrowed, measured at completion.")
-              : "The median federal student loan debt of graduates who borrowed, measured when they graduated.") +
-            " It excludes private loans, Parent PLUS loans, and Perkins loans. Debt is context only and is not part of payback or rank.",
+          title: "Median debt",
+          body: "The college-wide median federal student loan debt of graduates who borrowed, measured when they graduated. This stays the same when you select a major. " +
+            "It excludes private loans, Parent PLUS loans, and Perkins loans. Debt is context only and is not part of payback or rank.",
         };
       case "payback":
         return {
