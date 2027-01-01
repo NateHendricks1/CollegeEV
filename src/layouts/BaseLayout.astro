@@ -3,6 +3,8 @@ import "../styles/global.css";
 import "../styles/list.css";
 import data from "../../data/colleges.json";
 import { withBase } from "../lib/base.ts";
+import type { College } from "../lib/college.ts";
+import { sortByEarnings } from "../lib/ranking.ts";
 
 interface Props {
   title?: string;
@@ -19,9 +21,9 @@ const {
 const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : Astro.url.pathname + "/";
 const canonical = new URL(path, Astro.site).href;
 const socialImage = new URL(withBase("/og.png"), Astro.site).href;
-const best = data.find(c => c.rank === 1);
-const socialAlt = "CollegeEV. Is your college worth it financially? Compare its full cost with what graduates earn." +
-  (best ? " Shortest out-of-state payback: " + best.displayName + ", " + best.paybackOutOfState!.toFixed(1) + " years." : "");
+const best = sortByEarnings(data as College[]).find(c => c.earnings4yr !== null);
+const socialAlt = "CollegeEV. Is your college worth it? Compare cost to expected earnings after graduation." +
+  (best ? " Highest median earnings · " + best.displayName + " · $" + best.earnings4yr!.toLocaleString("en-US") + "." : "");
 ---
 <!doctype html>
 <html lang="en">

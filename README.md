@@ -39,7 +39,8 @@ CollegeEV uses Cloudflare Pages free static hosting. It serves static files only
 
 1. Run `npm run data -- --refresh` to fetch the latest College Scorecard release, or `npm run data` to rebuild from the cache.
 2. Review the changes to `data/colleges.json` and `data/meta.json`.
-3. Run `npm run build` and preview the site with `npm run preview`.
-4. Commit and push the updated JSON. Cloudflare Pages builds from these committed files and does not download Scorecard data during the build.
+3. If the highest-earning college or its earnings changed, run `npm run og` and include `public/og.png` in the commit.
+4. Run `npm run build` and preview the site with `npm run preview`.
+5. Commit and push the updated JSON. Cloudflare Pages builds from these committed files and does not download Scorecard data during the build.
 
-If either the out-of-state #1 college or its figures change, update the social preview image at `public/og.png` (`1200×630`) to match. When a domain is chosen or the Pages project uses a different subdomain, change the `site` value in `astro.config.mjs`; canonical URLs, the sitemap, robots.txt, and social metadata are generated from it.
+If the college with the highest median earnings changes, or its figures change, run `npm run og` to regenerate the social preview image at `public/og.png` (`1200×630`) from `data/colleges.json`, then commit the image. The generator requires Playwright or playwright-core and Chrome or Chromium; install the renderer temporarily with `npm install --no-save --no-package-lock playwright-core`. You can also set `PLAYWRIGHT_MODULE` to an existing Playwright module and `CHROME_PATH` to the browser executable. Normal site builds use the committed image. When a domain is chosen or the Pages project uses a different subdomain, change the `site` value in `astro.config.mjs`; canonical URLs, the sitemap, robots.txt, and social metadata are generated from it.

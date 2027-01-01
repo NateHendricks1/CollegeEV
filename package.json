@@ -10,7 +10,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "data": "node scripts/build-data.ts"
+    "data": "node scripts/build-data.ts",
+    "og": "node scripts/generate-og.ts"
   },
   "dependencies": {
     "astro": "^7.5.5"
