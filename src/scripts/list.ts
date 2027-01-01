@@ -1,16 +1,14 @@
 import type { College } from "../lib/college.ts";
-import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
+import { enhanceMajorSelect } from "./major-select.ts";
 import { readMajorParam } from "../lib/major-ids.ts";
 
 type Residency = "in" | "out";
 type Sort = "payback" | "earnings" | "cost" | "debt";
 type Direction = "asc" | "desc";
-type Kind = "all" | "public" | "private";
 interface View {
   res: Residency;
   sort: Sort;
   dir: Direction;
-  type: Kind;
   q: string;
   major: string;
 }
@@ -39,37 +37,7 @@ if (source && table) {
   const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const controls = el<HTMLDivElement>("list-controls");
   const search = el<HTMLInputElement>("college-search");
-  const type = el<HTMLSelectElement>("college-type");
   const majorSelect = el<HTMLSelectElement>("college-major");
-  const filterToggle = el<HTMLButtonElement>("filter-toggle");
-  const filterPanel = el<HTMLDivElement>("filter-panel");
-  const filterLabel = el<HTMLSpanElement>("filter-toggle-label");
-  const compact = window.matchMedia("(max-width: 639px)");
-
-  let majorPicker: MajorSelect | null = null;
-
-  function setFilterPanel(open: boolean) {
-    if (!open) majorPicker?.close();
-    filterToggle.setAttribute("aria-expanded", String(open));
-    filterPanel.dataset.open = String(open);
-  }
-  filterToggle.addEventListener("click", () => {
-    setFilterPanel(filterToggle.getAttribute("aria-expanded") !== "true");
-  });
-  controls.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && compact.matches && filterToggle.getAttribute("aria-expanded") === "true") {
-      setFilterPanel(false);
-      filterToggle.focus();
-    }
-  });
-  compact.addEventListener("change", () => {
-    const active = document.activeElement;
-    if (compact.matches && filterPanel.dataset.open !== "true" && filterPanel.contains(active)) {
-      filterToggle.focus();
-    } else if (!compact.matches && active === filterToggle) {
-      type.focus();
-    }
-  });
 
   const mobileSort = el<HTMLSelectElement>("college-sort");
   const count = el<HTMLParagraphElement>("result-count");
@@ -90,21 +58,20 @@ if (source && table) {
 
   function readURL(): View {
     const p = new URLSearchParams(window.location.search);
-    // The state filter was removed; drop the parameter from older links.
-    if (p.has("state")) {
+    // The state and college type filters were removed; drop their parameters from older links.
+    if (p.has("state") || p.has("type")) {
       p.delete("state");
+      p.delete("type");
       const query = p.toString();
       window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
     }
     const sortParam = p.get("sort");
     const sort: Sort = sortParam === "earnings" || sortParam === "cost" || sortParam === "debt" ? sortParam : "payback";
     const dirParam = p.get("dir");
-    const typeParam = p.get("type");
     return {
       res: p.get("res") === "in" ? "in" : "out",
       sort,
       dir: dirParam === "asc" || dirParam === "desc" ? dirParam : defaultDir(sort),
-      type: typeParam === "public" || typeParam === "private" ? typeParam : "all",
       q: p.get("q") || "",
       major: readMajorParam(p),
     };
@@ -117,7 +84,6 @@ if (source && table) {
     if (view.res === "in") p.set("res", "in");
     if (view.sort !== "payback") p.set("sort", view.sort);
     if (view.sort !== "payback" || view.dir !== "asc") p.set("dir", view.dir);
-    if (view.type !== "all") p.set("type", view.type);
     if (view.q) p.set("q", view.q);
     if (view.major) p.set("major", view.major);
     const query = p.toString();
@@ -299,22 +265,9 @@ if (source && table) {
   }
 
   function syncControls() {
-    const activeFilters = Number(view.type !== "all") + Number(view.major !== "");
     if (majorSelect.value !== view.major) majorSelect.value = view.major;
     majorPicker?.sync();
-    if (activeFilters > 0) {
-      const badge = document.createElement("span");
-      badge.className = "num";
-      badge.textContent = String(activeFilters);
-      const description = document.createElement("span");
-      description.className = "sr-only";
-      description.textContent = activeFilters === 1 ? " active filter" : " active filters";
-      filterLabel.replaceChildren("Filter & sort · ", badge, description);
-    } else {
-      filterLabel.textContent = "Filter & sort";
-    }
     if (search.value !== view.q) search.value = view.q;
-    type.value = view.type;
     mobileSort.value = view.sort + ":" + view.dir;
     for (const b of residencyButtons) b.setAttribute("aria-pressed", String(b.dataset.residency === view.res));
     for (const b of sortButtons) {
@@ -373,9 +326,7 @@ if (source && table) {
     for (const c of sorted) {
       const row = rows.get(c.id)!;
       const text = normalize(c.displayName + " " + c.name);
-      const matchType = view.type === "all" ||
-        (view.type === "public" ? c.control === 1 : c.control === 2 || c.control === 3);
-      const matches = matchType && terms.every(t => text.includes(t));
+      const matches = terms.every(t => text.includes(t));
       row.hidden = !matches;
       if (matches) shown++;
       body.appendChild(row);
@@ -397,7 +348,7 @@ if (source && table) {
     // With JavaScript, the interactive sort row replaces the static mobile label.
     mobileLabel.hidden = true;
     mobileSortRow.hidden = shown === 0;
-    reset.hidden = shown === 0 || !(view.type !== "all" || view.q || view.major);
+    reset.hidden = shown === 0 || !(view.q || view.major);
 
     const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost", debt: "debt" };
     document.getElementById("list-sort-label")!.textContent = titles[view.sort];
@@ -461,13 +412,12 @@ if (source && table) {
     change({ sort, dir });
   });
   search.addEventListener("input", () => change({ q: search.value }));
-  type.addEventListener("change", () => change({ type: type.value as Kind }));
   majorSelect.addEventListener("change", () => change({ major: majorSelect.value }));
   majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
-  majorPicker = enhanceMajorSelect(majorSelect, loadMajors);
+  const majorPicker = enhanceMajorSelect(majorSelect, loadMajors);
 
   function clearFilters(focusSearch: boolean) {
-    change({ type: "all", q: "", major: "" });
+    change({ q: "", major: "" });
     if (focusSearch) search.focus();
   }
   reset.addEventListener("click", () => clearFilters(true));

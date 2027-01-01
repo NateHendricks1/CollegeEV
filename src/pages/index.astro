@@ -63,9 +63,9 @@ const money = (n: number | null) => n === null ? "Not reported" : "$" + n.toLoca
     <CollegeTable colleges={colleges} />
 
     <div id="empty-results" class="empty-results" hidden>
-      <p class="empty-title">No colleges match your filters.</p>
-      <p class="muted">Try another name or college type.</p>
-      <button id="empty-clear" type="button">Clear filters</button>
+      <p class="empty-title">No colleges match your search.</p>
+      <p class="muted">Try another college name.</p>
+      <button id="empty-clear" type="button">Clear all</button>
     </div>
 
     <div class="list-notes">
