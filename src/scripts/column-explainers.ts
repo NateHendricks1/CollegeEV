@@ -46,30 +46,24 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
         return {
           title: major ? major.name + " earnings" : "Median earnings",
           body: major
-            ? "Earnings four years after finishing, in 2024 dollars, for federally aided graduates who were working and not enrolled. " +
-              (major.kind === "area"
-                ? "Showing " + major.name + ": the average of its program medians, weighted by the number of graduates in each program."
-                : "Showing the median for " + major.name + " graduates.")
-            : "Median earnings four years after finishing for federally aided graduates from 2017–18 and 2018–19 who were working and not enrolled. Amounts are in 2024 dollars. Selecting a major switches this to that major's earnings.",
+            ? "Median pay for " + major.name + " grads 4 years after graduation, " +
+              (major.kind === "area" ? "weighted across its programs, " : "") + "in 2024 dollars."
+            : "Median pay 4 years after graduation, in 2024 dollars.",
         };
       case "cost":
         return {
           title: "Annual " + residency + " cost",
-          body: "The full cost of attendance for one year in 2025–26, before financial aid. It includes tuition and fees, books and supplies, room and board, and other living expenses. " +
-            "Showing " + residency + " costs; the toggle switches between in-state and out-of-state.",
+          body: "One year's full " + residency + " cost for 2025–26, including tuition, housing, books and living expenses, before financial aid.",
         };
       case "debt":
         return {
           title: "Median debt",
-          body: "The college-wide median federal student loan debt of graduates who borrowed, measured when they graduated. This stays the same when you select a major. " +
-            "It excludes private loans, Parent PLUS loans, and Perkins loans. Debt is context only and is not part of payback or rank.",
+          body: "College-wide median federal loan debt at graduation. Not part of payback.",
         };
       case "payback":
         return {
           title: "Payback (years)",
-          body: "Payback = 4 × annual full cost ÷ median earnings. A shorter payback is better. " +
-            "It uses " + residency + " costs before financial aid and " +
-            (major ? major.name + " " : "") + "earnings before taxes.",
+          body: "4 years of cost ÷ median earnings. Lower is better.",
         };
     }
   }
