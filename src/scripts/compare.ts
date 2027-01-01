@@ -37,17 +37,14 @@ if (source && app) {
   // Penn State University Park was renamed Penn State University. Old shared comparison URLs still resolve.
   const pennState = colleges.find(c => c.id === 214777);
   if (pennState) bySlug.set("penn-state-university-park", pennState);
-  const search = document.getElementById("compare-search") as HTMLInputElement;
   const majorSelect = document.getElementById("compare-major") as HTMLSelectElement;
-  const limitNote = document.getElementById("compare-limit") as HTMLParagraphElement;
   const status = document.getElementById("compare-status") as HTMLParagraphElement;
-  const empty = document.getElementById("compare-empty") as HTMLDivElement;
   const board = document.getElementById("compare-board") as HTMLDivElement;
   const residencyButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-residency]")];
   const collator = new Intl.Collator("en-US", { sensitivity: "base" });
   const money = (n: number) => "$" + n.toLocaleString("en-US");
 
-  let selected: Listed[] = [];
+  let slots: (Listed | null)[] = [null, null, null];
   let usingDefault = true;
   let res: Residency = "out";
   let majorId = "";
@@ -71,22 +68,50 @@ if (source && app) {
 
   function readURL() {
     const p = new URLSearchParams(window.location.search);
-    usingDefault = !p.has("c");
-    const slugs = usingDefault ? [...DEFAULT_COMPARE] : (p.get("c") || "").split(",").map(s => s.trim()).filter(Boolean);
-    const next: Listed[] = [];
-    for (const slug of slugs) {
-      const college = bySlug.get(slug);
-      if (college && !next.some(c => c.slug === college.slug) && next.length < 3) next.push(college);
+    const separate = p.has("a") || p.has("b");
+    usingDefault = !separate && !p.has("c");
+    const raw = usingDefault ? [...DEFAULT_COMPARE]
+      : separate ? ["a", "b", "c"].map(k => (p.get(k) || "").trim())
+      : (p.get("c") || "").split(",").map(s => s.trim());
+    const next: (Listed | null)[] = [null, null, null];
+
+    if (!separate && !usingDefault) {
+      // Preserve empty positions in new links. Older links only contained valid college slugs.
+      let trailingValid = false;
+      for (let i = 3; i < raw.length; i++) if (bySlug.has(raw[i]!)) trailingValid = true;
+      const hasInvalid = raw.slice(0, 3).some(slug => slug !== "" && !bySlug.has(slug));
+      if (trailingValid || hasInvalid) {
+        const legacy: Listed[] = [];
+        for (const slug of raw.filter(Boolean)) {
+          const college = bySlug.get(slug);
+          if (college && !legacy.some(c => c.slug === college.slug) && legacy.length < 3) legacy.push(college);
+        }
+        legacy.forEach((college, i) => { next[i] = college; });
+      } else {
+        raw.slice(0, 3).forEach((slug, i) => {
+          const college = bySlug.get(slug);
+          if (college && !next.some(c => c?.slug === college.slug)) next[i] = college;
+        });
+      }
+    } else {
+      raw.slice(0, 3).forEach((slug, i) => {
+        const college = bySlug.get(slug);
+        if (college && !next.some(c => c?.slug === college.slug)) next[i] = college;
+      });
     }
-    selected = next;
+    slots = next;
     res = p.get("res") === "in" ? "in" : "out";
     majorId = readMajorParam(p);
   }
 
   function writeURL() {
     const p = new URLSearchParams();
-    // An empty c= records that the visitor removed every college; no c= loads the default comparison.
-    if (!usingDefault) p.set("c", selected.map(c => c.slug).join(","));
+    // Trailing empty slots are unnecessary except when every slot is empty.
+    if (!usingDefault) {
+      const values = slots.map(c => c?.slug ?? "");
+      while (values.length > 1 && values[values.length - 1] === "") values.pop();
+      p.set("c", values.join(","));
+    }
     if (res === "in") p.set("res", "in");
     if (majorId) p.set("major", majorId);
     const query = p.toString();
@@ -165,7 +190,7 @@ if (source && app) {
     return label;
   }
 
-  function row(full: string, cells: HTMLElement[], short = full): HTMLElement {
+  function detailRow(full: string, cells: HTMLElement[], short = full): HTMLElement {
     const wrap = node("div", "compare-row");
     const grid = node("div", "compare-cells");
     grid.append(...cells);
@@ -177,7 +202,7 @@ if (source && app) {
     const s = node("section", "compare-section");
     // On mobile, repeat the college names so each section is readable after the cards scroll out of view.
     const names = node("div", "compare-cells compare-section-names");
-    for (const c of selected) names.append(node("div", "compare-cell", c.displayName));
+    for (const c of slots) names.append(node("div", "compare-cell", c?.displayName ?? "Empty slot"));
     s.append(node("h2", "", title), names, ...rows);
     return s;
   }
@@ -190,12 +215,154 @@ if (source && app) {
     return cell;
   }
 
+  const byId = new Map(colleges.map(c => [String(c.id), c]));
+  const sortedColleges = [...colleges].sort((a, b) => collator.compare(a.displayName, b.displayName));
+  let restoringFocus = false;
+
+  function changed(index: number, message: string) {
+    usingDefault = false;
+    writeURL();
+    render();
+    const picker = pickers[index]!;
+    restoringFocus = true;
+    picker.input.focus({ preventScroll: true });
+    restoringFocus = false;
+    picker.combobox.close();
+    const live = document.getElementById("compare-selection-status");
+    if (live) live.textContent = message;
+  }
+
+  const pickers = [0, 1, 2].map(index => {
+    const wrap = node("div", "compare-picker");
+    const label = node("label", "", "College " + (index + 1)) as HTMLLabelElement;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "compare-slot-" + (index + 1);
+    input.placeholder = "Choose or search colleges";
+    input.setAttribute("aria-haspopup", "listbox");
+    input.setAttribute("spellcheck", "false");
+    input.setAttribute("autocapitalize", "off");
+    input.setAttribute("autocorrect", "off");
+    input.setAttribute("enterkeyhint", "done");
+    label.htmlFor = input.id;
+
+    const field = node("div", "compare-field");
+    const clear = node("button", "compare-clear", "×") as HTMLButtonElement;
+    clear.type = "button";
+    const chevron = node("span", "compare-chevron");
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.innerHTML = '<svg viewBox="0 0 12 12" focusable="false"><path d="M2 4.5 6 8l4-3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+    const list = document.createElement("ul");
+    list.id = input.id + "-options";
+    list.className = "combobox-list compare-options";
+    list.hidden = true;
+    list.setAttribute("aria-label", "Colleges for slot " + (index + 1));
+    const usePopover = typeof list.showPopover === "function";
+    if (usePopover) list.setAttribute("popover", "manual");
+    field.append(input, clear, chevron, list);
+    wrap.append(label, field);
+
+    // The mobile comparison scrolls horizontally; the top layer keeps dropdowns from being clipped.
+    function position() {
+      if (list.hidden || !usePopover) return;
+      if (!list.isConnected) return;
+      if (!list.matches(":popover-open")) list.showPopover();
+      const rect = input.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const top = vv ? vv.offsetTop : 0;
+      const bottom = top + (vv ? vv.height : window.innerHeight);
+      const below = bottom - rect.bottom - 12;
+      const above = rect.top - top - 12;
+      const desired = Math.min(320, (bottom - top) * 0.55);
+      const up = below < Math.min(desired, list.scrollHeight + 2, 240) && above > below;
+      const maxHeight = Math.max(80, Math.min(desired, up ? above : below));
+      const width = Math.min(Math.max(rect.width, 240), document.documentElement.clientWidth - 16);
+      const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8));
+      list.style.width = width + "px";
+      list.style.left = left + "px";
+      list.style.maxHeight = Math.floor(maxHeight) + "px";
+      list.style.top = up ? "auto" : (rect.bottom + 4) + "px";
+      list.style.bottom = up ? (window.innerHeight - rect.top + 4) + "px" : "auto";
+    }
+
+    const observer = new MutationObserver(() => {
+      if (!usePopover) return;
+      if (list.hidden) {
+        if (list.matches(":popover-open")) list.hidePopover();
+      } else position();
+    });
+    observer.observe(list, { attributes: true, attributeFilter: ["hidden"] });
+
+    const combobox = createCombobox({
+      input,
+      list,
+      limit: Infinity,
+      emptyText: "No matching colleges",
+      clearOnSelect: false,
+      selectedText: () => slots[index]?.displayName ?? "",
+      getOptions: () => sortedColleges.map(c => {
+        const other = slots.findIndex((s, i) => i !== index && s?.slug === c.slug);
+        return {
+          id: String(c.id),
+          label: c.displayName,
+          detail: c.city + ", " + c.state + (other >= 0 ? " · In slot " + (other + 1) + (slots[index] ? " — select to swap" : "") : ""),
+          keywords: c.name,
+        };
+      }),
+      onOpen: position,
+      onSelect: option => {
+        const c = byId.get(option.id);
+        if (!c) return;
+        const other = slots.findIndex((s, i) => i !== index && s?.slug === c.slug);
+        if (other >= 0) slots[other] = slots[index] ?? null;
+        slots[index] = c;
+        changed(index, "College " + (index + 1) + ": " + c.displayName + (other >= 0 ? ". Slots " + (index + 1) + " and " + (other + 1) + " updated." : "."));
+      },
+    });
+
+    wrap.addEventListener("focus", e => {
+      if (restoringFocus) e.stopImmediatePropagation();
+    }, true);
+
+    clear.addEventListener("pointerdown", e => e.preventDefault());
+    clear.addEventListener("click", () => {
+      slots[index] = null;
+      changed(index, "College " + (index + 1) + " cleared.");
+    });
+    chevron.addEventListener("mousedown", e => e.preventDefault());
+    chevron.addEventListener("click", () => {
+      if (combobox.isOpen()) combobox.close();
+      else if (document.activeElement === input) combobox.open();
+      else input.focus();
+    });
+
+    function sync() {
+      combobox.close();
+      const c = slots[index];
+      clear.hidden = !c;
+      chevron.hidden = !!c;
+      clear.setAttribute("aria-label", c ? "Clear college " + (index + 1) + ", " + c.displayName : "Clear college " + (index + 1));
+      clear.title = "Clear college " + (index + 1);
+      input.value = c?.displayName ?? "";
+    }
+
+    const reposition = () => { if (combobox.isOpen()) position(); };
+    window.addEventListener("resize", reposition);
+    window.visualViewport?.addEventListener("resize", reposition);
+    window.addEventListener("scroll", e => {
+      if (e.target !== list) reposition();
+    }, true);
+
+    return { wrap, input, combobox, sync };
+  });
+
   function render() {
+    const activeElement = document.activeElement;
+    const focused = pickers.findIndex(p => p.input === activeElement);
+    const previousScroll = board.querySelector<HTMLElement>(".compare-strip")?.scrollLeft ?? 0;
+
     const major = currentMajor();
-    const full = selected.length >= 3;
-    search.disabled = full;
-    limitNote.hidden = !full;
-    search.placeholder = full ? "Three colleges selected" : "Search by name";
     for (const b of residencyButtons) b.setAttribute("aria-pressed", String(b.dataset.residency === res));
     if (majorSelect.value !== majorId) majorSelect.value = majorId;
     majorPicker?.sync();
@@ -209,22 +376,25 @@ if (source && app) {
       status.textContent = "";
     }
 
-    empty.hidden = selected.length > 0;
-    board.hidden = selected.length === 0;
-    if (!selected.length) {
-      board.replaceChildren();
-      return;
-    }
+    // Detail calculations skip empty slots; their rendered cells are restored to the original columns.
+    const selected = slots.filter((c): c is Listed => c !== null);
+    const expand = (cells: HTMLElement[]): HTMLElement[] => {
+      let index = 0;
+      return slots.map(c => {
+        if (c) return cells[index++]!;
+        const cell = node("div", "compare-cell compare-cell-empty", "—");
+        cell.setAttribute("aria-label", "No college selected");
+        return cell;
+      });
+    };
+    const row = (full: string, cells: HTMLElement[], short = full): HTMLElement => detailRow(full, expand(cells), short);
 
+    board.hidden = false;
     const metrics = metricsForAll();
     const paybacks = colleges.map(c => metrics.get(c.id)!.payback).filter((v): v is number => v !== null);
     const scale = paybacks.length ? Math.max(...paybacks) : 0;
-    const cols = selected.length;
-    const selectionKey = selected.map(c => c.slug).join(",");
-    const previousScroll = board.dataset.selection === selectionKey ? (board.querySelector<HTMLElement>(".compare-strip")?.scrollLeft ?? 0) : 0;
-    board.dataset.selection = selectionKey;
+    const cols = 3;
     board.style.setProperty("--cols", String(cols));
-    board.toggleAttribute("data-single", cols === 1);
     board.replaceChildren();
 
     const vals = selected.map(c => metrics.get(c.id)!);
@@ -235,6 +405,7 @@ if (source && app) {
     const cardCostBest = bestIndexes(vals.map(v => v.cost), "min");
     const cardDebtBest = bestIndexes(vals.map(v => waiting ? null : v.debt), "min");
 
+    const cardList: HTMLElement[] = [];
     selected.forEach((c, i) => {
       const v = vals[i]!;
       const head = node("article", "compare-head");
@@ -248,22 +419,7 @@ if (source && app) {
       } else {
         rank.textContent = "Unranked";
       }
-      const remove = node("button", "compare-remove", "×") as HTMLButtonElement;
-      remove.type = "button";
-      remove.setAttribute("aria-label", "Remove " + c.displayName);
-      remove.title = "Remove " + c.displayName;
-      remove.addEventListener("click", () => {
-        const removedIndex = selected.findIndex(x => x.slug === c.slug);
-        selected = selected.filter(x => x.slug !== c.slug);
-        usingDefault = false;
-        writeURL();
-        render();
-        const remaining = [...board.querySelectorAll<HTMLButtonElement>(".compare-remove")];
-        const nextRemove = remaining[Math.min(removedIndex, remaining.length - 1)];
-        if (nextRemove) nextRemove.focus();
-        else search.focus();
-      });
-      actions.append(rank, remove);
+      actions.append(rank);
       const title = node("h2", "", c.displayName);
       title.id = "compare-college-" + c.id;
       head.setAttribute("aria-labelledby", title.id);
@@ -299,7 +455,35 @@ if (source && app) {
       stat("Annual cost", v.cost, costReasons(c), cardCostBest.has(i));
       stat("Median debt", v.debt, [v.debtReason], cardDebtBest.has(i), waiting);
       head.append(top, hero, stats);
-      heads.append(head);
+      // Cards are attached to their slots below.
+      cardList.push(head);
+    });
+    let cardIndex = 0;
+    slots.forEach((c, i) => {
+      const slot = node("div", "compare-slot");
+      const picker = pickers[i]!;
+      picker.sync();
+      slot.append(picker.wrap);
+      if (c) {
+        slot.append(cardList[cardIndex++]!);
+      } else {
+        const emptyCard = node("article", "compare-slot-empty");
+        emptyCard.setAttribute("aria-label", "College " + (i + 1) + ": no college selected");
+        emptyCard.append(
+          node("p", "compare-slot-empty-title", "No college selected"),
+          node("p", "compare-slot-empty-text", "Choose a college from the picker above to compare it here."),
+        );
+        const choose = node("button", "compare-choose", "Choose a college") as HTMLButtonElement;
+        choose.type = "button";
+        choose.setAttribute("aria-label", "Choose college " + (i + 1));
+        choose.addEventListener("click", () => {
+          picker.input.focus();
+          picker.combobox.open();
+        });
+        emptyCard.append(choose);
+        slot.append(emptyCard);
+      }
+      heads.append(slot);
     });
     board.append(heads);
 
@@ -338,14 +522,15 @@ if (source && app) {
       if (paybackBest.has(i)) cell.append(node("span", "sr-only", " Best of the compared colleges."));
       return cell;
     });
-    board.append(section("Payback", [
+    const details = document.createDocumentFragment();
+    details.append(section("Payback", [
       row("Rank among the 100", rankCells, "Rank"),
       row("Payback (years)", paybackCells, "Years"),
     ]));
 
     const earnBest = bestIndexes(vals.map(v => v.earnings), "max");
     const earnLabel = major ? major.name + " earnings" : "Median earnings";
-    board.append(section("Earnings", [
+    details.append(section("Earnings", [
       row(earnLabel, selected.map((c, i) => moneyCell(vals[i]!.earnings, [vals[i]!.earningsReason], earnBest.has(i))), major ? major.name : "Median"),
     ]));
 
@@ -369,7 +554,7 @@ if (source && app) {
       if (selected[i]!.livingArrangement === "off-campus") cell.append(node("span", "compare-note", "Off-campus"));
     });
 
-    board.append(section("Cost · " + residencyLabel, [
+    details.append(section("Cost · " + residencyLabel, [
       row("Tuition and fees", costCells(tuition, tuitionReason.map(r => [r])), "Tuition"),
       row("Books and supplies", costCells(books, booksReason.map(r => [r])), "Books"),
       row("Room and board", roomCells, "Room & board"),
@@ -380,11 +565,11 @@ if (source && app) {
 
     const debtBest = bestIndexes(vals.map(v => v.debt), "min");
     const debtLabel = "Median debt";
-    board.append(section("Debt", [
+    details.append(section("Debt", [
       row(debtLabel, selected.map((c, i) => moneyCell(vals[i]!.debt, [vals[i]!.debtReason], debtBest.has(i)))),
     ]));
 
-    board.append(section("College", [
+    details.append(section("College", [
       row("Type", selected.map(c => {
         const cell = node("div", "compare-cell");
         cell.textContent = c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Not reported";
@@ -397,13 +582,15 @@ if (source && app) {
       })),
     ]));
 
+    if (selected.length) board.append(details);
+
     // Cards and detail rows share one horizontal scroller on mobile, so their columns always stay aligned.
     const strip = node("div", "compare-strip");
     const track = node("div", "compare-track");
     track.append(...stripChildren());
     strip.append(track);
     if (cols > 1) {
-      const hint = node("p", "compare-swipe", "Swipe sideways to see all " + cols + " colleges →");
+      const hint = node("p", "compare-swipe", "Swipe sideways to see all three slots →");
       board.append(hint);
       strip.setAttribute("role", "region");
       strip.setAttribute("aria-label", "College comparison cards and details");
@@ -411,30 +598,16 @@ if (source && app) {
     }
     board.append(strip);
     strip.scrollLeft = previousScroll;
+    if (focused >= 0) {
+      restoringFocus = true;
+      pickers[focused]!.input.focus({ preventScroll: true });
+      restoringFocus = false;
+    }
 
     function stripChildren(): Element[] {
       return [...board.children];
     }
   }
-
-  const byId = new Map(colleges.map(c => [String(c.id), c]));
-  const combobox = createCombobox({
-    input: search,
-    list: document.getElementById("compare-options")!,
-    emptyText: "No matching colleges",
-    getOptions: () => colleges
-      .filter(c => !selected.some(s => s.slug === c.slug))
-      .map(c => ({ id: String(c.id), label: c.displayName, detail: c.city + ", " + c.state, keywords: c.name })),
-    onSelect: option => {
-      const c = byId.get(option.id);
-      if (!c || selected.length >= 3 || selected.some(s => s.slug === c.slug)) return;
-      selected = [...selected, c];
-      usingDefault = false;
-      writeURL();
-      render();
-      if (selected.length < 3) search.focus();
-    },
-  });
 
   for (const b of residencyButtons) {
     b.addEventListener("click", () => {
@@ -451,15 +624,6 @@ if (source && app) {
     writeURL();
     if (majorId && !majorData) loadMajors().then(() => render());
     else render();
-  });
-
-  document.querySelectorAll<HTMLButtonElement>("[data-suggest]").forEach(button => {
-    button.addEventListener("click", () => {
-      selected = (button.dataset.suggest || "").split(",").map(slug => bySlug.get(slug)).filter((c): c is Listed => !!c).slice(0, 3);
-      usingDefault = false;
-      writeURL();
-      render();
-    });
   });
 
   window.addEventListener("popstate", () => {
