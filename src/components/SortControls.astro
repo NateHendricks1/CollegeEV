@@ -29,19 +29,6 @@ const { colleges } = Astro.props;
       <button type="button" data-residency="in" aria-pressed="false">In-state</button>
     </div>
   </div>
-  <div class="control mobile-sort">
-    <label for="college-sort">Sort by</label>
-    <select id="college-sort">
-      <option value="earnings:desc" selected>Earnings: highest first</option>
-      <option value="earnings:asc">Earnings: lowest first</option>
-      <option value="cost:asc">Cost: lowest first</option>
-      <option value="cost:desc">Cost: highest first</option>
-      <option value="debt:asc">Debt: lowest first</option>
-      <option value="debt:desc">Debt: highest first</option>
-      <option value="payback:asc">Payback: shortest first</option>
-      <option value="payback:desc">Payback: longest first</option>
-    </select>
-  </div>
   <div class="control-summary">
     <p id="result-count" role="status" aria-live="polite" aria-atomic="true">Showing <span class="num">{colleges.length}</span> of <span class="num">{colleges.length}</span> · by earnings</p>
     <button id="reset-filters" class="text-button" type="button" hidden>Clear all</button>
@@ -79,7 +66,6 @@ const { colleges } = Astro.props;
   select { padding-right: var(--space-2); }
   .residency-control { display: flex; height: 44px; width: 100%; }
   .residency-control button { flex: 1 0 auto; min-height: 0; padding: 0 var(--space-3); }
-  .mobile-sort { display: none; }
   .control-summary {
     grid-column: 1 / -1;
     display: flex; align-items: center; justify-content: space-between;
@@ -107,8 +93,7 @@ const { colleges } = Astro.props;
       padding-block: 0;
       margin-bottom: var(--space-3);
     }
-    .search-control, .mobile-sort, .control-summary { grid-column: 1 / -1; }
-    .mobile-sort { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+    .search-control, .control-summary { grid-column: 1 / -1; }
     input, select { font-size: 16px; height: 44px; }
   }
   @media (max-width: 639px) {

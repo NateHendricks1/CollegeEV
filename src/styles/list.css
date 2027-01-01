@@ -75,7 +75,7 @@
 @media (max-width: 720px) {
   .mobile-sort-row {
     position: sticky; top: 0; z-index: 3;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 0.8fr) minmax(0, 1.25fr) 44px;
     background: var(--color-paper);
     border-top: 1px solid var(--color-ink);
     border-bottom: 1px solid var(--color-ink);
@@ -164,8 +164,10 @@
 }
 @media (max-width: 720px) {
   .mobile-sort-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 0.8fr) minmax(0, 1.25fr) 44px;
   }
+  .mobile-sort-row button { padding-inline: 2px; gap: 2px; }
+  .mobile-sort-row .sort-arrow { flex: none; }
   .mobile-sort-row .column-info {
     margin: 0; padding: 0;
   }

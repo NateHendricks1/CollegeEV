@@ -187,7 +187,7 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
 
   const coarse = window.matchMedia("(max-width: 720px), (hover: none)");
 
-  // One combined trigger covers debt as well as the three metrics in the mobile sort row.
+  // One combined trigger explains all metrics in the mobile sort row.
   const info = document.createElement("button");
   const infoLabel = document.createElement("span");
   infoLabel.className = "column-info-label";

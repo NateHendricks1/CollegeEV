@@ -41,7 +41,6 @@ if (source && table) {
   const search = el<HTMLInputElement>("college-search");
   const majorSelect = el<HTMLSelectElement>("college-major");
 
-  const mobileSort = el<HTMLSelectElement>("college-sort");
   const count = el<HTMLParagraphElement>("result-count");
   const reset = el<HTMLButtonElement>("reset-filters");
   const empty = el<HTMLDivElement>("empty-results");
@@ -239,7 +238,6 @@ if (source && table) {
     if (majorSelect.value !== view.major) majorSelect.value = view.major;
     majorPicker?.sync();
     if (search.value !== view.q) search.value = view.q;
-    mobileSort.value = view.sort + ":" + view.dir;
     for (const b of residencyButtons) b.setAttribute("aria-pressed", String(b.dataset.residency === view.res));
     for (const b of sortButtons) {
       const active = b.dataset.sort === view.sort;
@@ -254,7 +252,7 @@ if (source && table) {
       const dir = active ? view.dir : defaultDir(sort);
       b.setAttribute("aria-pressed", String(active));
       b.querySelector(".sort-arrow")!.textContent = active ? (dir === "asc" ? "↑" : "↓") : "";
-      const name = sort === "payback" ? "Payback in years" : sort === "earnings" ? "Earnings" : "Cost";
+      const name = sort === "payback" ? "Payback in years" : sort === "earnings" ? "Earnings" : sort === "debt" ? "Debt" : "Cost";
       const direction = sort === "payback"
         ? (dir === "asc" ? "shortest first" : "longest first")
         : (dir === "asc" ? "lowest first" : "highest first");
@@ -389,10 +387,6 @@ if (source && table) {
       change({ sort, dir });
     });
   }
-  mobileSort.addEventListener("change", () => {
-    const [sort, dir] = mobileSort.value.split(":") as [Sort, Direction];
-    change({ sort, dir });
-  });
   search.addEventListener("input", () => change({ q: search.value }));
   majorSelect.addEventListener("change", () => change({ major: majorSelect.value }));
   majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
