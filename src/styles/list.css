@@ -12,10 +12,10 @@
 
 /* List page */
 .list-table .col-rank { width: 56px; }
-.list-table .col-earnings { width: 310px; }
-.list-table .col-payback { width: 120px; }
+.list-table .col-earnings { width: 278px; }
+.list-table .col-payback { width: 108px; }
 .list-table .col-cost { width: 188px; }
-.list-table .col-debt { width: 132px; }
+.list-table .col-debt { width: 108px; }
 .list-table .cell-college { font-weight: var(--weight-regular); }
 .earnings { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); color: var(--color-accent); }
 .earnings-track { display: block; flex: 1 1 120px; min-width: 0; height: 6px; background: var(--color-track); }

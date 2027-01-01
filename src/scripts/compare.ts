@@ -436,7 +436,6 @@ if (source && app) {
         hero.append(value);
       }
       hero.append(node("p", "compare-card-kicker", (major ? major.name + " earnings" : "Median earnings") + " · 4 yrs after graduation"));
-      if (cardEarnBest.has(i)) hero.append(node("p", "compare-card-best-label", "Highest earnings"));
 
       const stats = node("dl", "compare-card-stats");
       const stat = (label: string, value: number | null, reasons: (Reason | null | undefined)[], best: boolean, loading = false, format: (n: number) => string = money) => {
