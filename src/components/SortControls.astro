@@ -4,62 +4,6 @@ import majorData from "../../public/data/majors.json";
 
 interface Props { colleges: College[]; }
 const { colleges } = Astro.props;
-const stateNames: Record<string, string> = {
-  "AL": "Alabama",
-  "AK": "Alaska",
-  "AZ": "Arizona",
-  "AR": "Arkansas",
-  "CA": "California",
-  "CO": "Colorado",
-  "CT": "Connecticut",
-  "DE": "Delaware",
-  "DC": "District of Columbia",
-  "FL": "Florida",
-  "GA": "Georgia",
-  "HI": "Hawaii",
-  "ID": "Idaho",
-  "IL": "Illinois",
-  "IN": "Indiana",
-  "IA": "Iowa",
-  "KS": "Kansas",
-  "KY": "Kentucky",
-  "LA": "Louisiana",
-  "ME": "Maine",
-  "MD": "Maryland",
-  "MA": "Massachusetts",
-  "MI": "Michigan",
-  "MN": "Minnesota",
-  "MS": "Mississippi",
-  "MO": "Missouri",
-  "MT": "Montana",
-  "NE": "Nebraska",
-  "NV": "Nevada",
-  "NH": "New Hampshire",
-  "NJ": "New Jersey",
-  "NM": "New Mexico",
-  "NY": "New York",
-  "NC": "North Carolina",
-  "ND": "North Dakota",
-  "OH": "Ohio",
-  "OK": "Oklahoma",
-  "OR": "Oregon",
-  "PA": "Pennsylvania",
-  "RI": "Rhode Island",
-  "SC": "South Carolina",
-  "SD": "South Dakota",
-  "TN": "Tennessee",
-  "TX": "Texas",
-  "UT": "Utah",
-  "VT": "Vermont",
-  "VA": "Virginia",
-  "WA": "Washington",
-  "WV": "West Virginia",
-  "WI": "Wisconsin",
-  "WY": "Wyoming"
-};
-const states = [...new Set(colleges.map(c => c.state))]
-  .map(code => ({ code, name: stateNames[code] ?? code }))
-  .sort((a, b) => a.name.localeCompare(b.name, "en-US"));
 ---
 <div id="list-controls" class="list-controls" hidden>
   <div class="control search-control">
@@ -71,7 +15,7 @@ const states = [...new Set(colleges.map(c => c.state))]
 <svg class="filter-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 4.5 6 8l4-3.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
   </button>
   <div id="filter-panel" class="filter-panel" data-open="false">
-  <div class="control major-control">
+  <div class="control">
     <label for="college-major">Major</label>
     <select id="college-major">
       <option value="">All majors</option>
@@ -89,13 +33,6 @@ const states = [...new Set(colleges.map(c => c.state))]
       <option value="all">All types</option>
       <option value="public">Public</option>
       <option value="private">Private</option>
-    </select>
-  </div>
-  <div class="control">
-    <label for="college-state">State</label>
-    <select id="college-state">
-      <option value="">All states</option>
-      {states.map(s => <option value={s.code}>{s.name}</option>)}
     </select>
   </div>
   <div class="control mobile-sort">
@@ -121,7 +58,7 @@ const states = [...new Set(colleges.map(c => c.state))]
 <style>
   .list-controls {
     display: grid;
-    grid-template-columns: minmax(180px, 1.6fr) minmax(180px, 1.4fr) minmax(130px, 1fr) minmax(150px, 1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr);
     gap: var(--space-3);
     padding-block: var(--space-4);
     border-top: var(--border);
@@ -164,7 +101,6 @@ const states = [...new Set(colleges.map(c => c.state))]
       margin-bottom: var(--space-3);
     }
     .search-control { grid-column: 1 / -1; }
-    .major-control { grid-column: 1 / -1; }
     .mobile-sort { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); grid-column: 1 / -1; }
     .mobile-sort select { max-width: none; }
     input, select { font-size: 16px; height: 44px; }
@@ -204,8 +140,8 @@ const states = [...new Set(colleges.map(c => c.state))]
     .filter-panel[data-open="false"] { display: none; }
     .filter-panel[data-open="true"] {
       display: grid; grid-column: 1 / -1; grid-row: 3;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3) var(--space-2);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
       padding: var(--space-3);
       border: var(--border);
       border-radius: var(--radius);

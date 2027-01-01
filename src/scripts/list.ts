@@ -11,7 +11,6 @@ interface View {
   sort: Sort;
   dir: Direction;
   type: Kind;
-  state: string;
   q: string;
   major: string;
 }
@@ -41,7 +40,6 @@ if (source && table) {
   const controls = el<HTMLDivElement>("list-controls");
   const search = el<HTMLInputElement>("college-search");
   const type = el<HTMLSelectElement>("college-type");
-  const state = el<HTMLSelectElement>("college-state");
   const majorSelect = el<HTMLSelectElement>("college-major");
   const filterToggle = el<HTMLButtonElement>("filter-toggle");
   const filterPanel = el<HTMLDivElement>("filter-panel");
@@ -89,21 +87,24 @@ if (source && table) {
   const defaultDir = (sort: Sort): Direction => sort === "earnings" ? "desc" : "asc";
   const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("en-US");
   const money = (n: number) => "$" + n.toLocaleString("en-US");
-  const validStates = new Set(colleges.map(c => c.state));
 
   function readURL(): View {
     const p = new URLSearchParams(window.location.search);
+    // The state filter was removed; drop the parameter from older links.
+    if (p.has("state")) {
+      p.delete("state");
+      const query = p.toString();
+      window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    }
     const sortParam = p.get("sort");
     const sort: Sort = sortParam === "earnings" || sortParam === "cost" || sortParam === "debt" ? sortParam : "payback";
     const dirParam = p.get("dir");
     const typeParam = p.get("type");
-    const st = (p.get("state") || "").toUpperCase();
     return {
       res: p.get("res") === "in" ? "in" : "out",
       sort,
       dir: dirParam === "asc" || dirParam === "desc" ? dirParam : defaultDir(sort),
       type: typeParam === "public" || typeParam === "private" ? typeParam : "all",
-      state: validStates.has(st) ? st : "",
       q: p.get("q") || "",
       major: readMajorParam(p),
     };
@@ -117,7 +118,6 @@ if (source && table) {
     if (view.sort !== "payback") p.set("sort", view.sort);
     if (view.sort !== "payback" || view.dir !== "asc") p.set("dir", view.dir);
     if (view.type !== "all") p.set("type", view.type);
-    if (view.state) p.set("state", view.state);
     if (view.q) p.set("q", view.q);
     if (view.major) p.set("major", view.major);
     const query = p.toString();
@@ -299,7 +299,7 @@ if (source && table) {
   }
 
   function syncControls() {
-    const activeFilters = Number(view.type !== "all") + Number(view.state !== "") + Number(view.major !== "");
+    const activeFilters = Number(view.type !== "all") + Number(view.major !== "");
     if (majorSelect.value !== view.major) majorSelect.value = view.major;
     majorPicker?.sync();
     if (activeFilters > 0) {
@@ -315,7 +315,6 @@ if (source && table) {
     }
     if (search.value !== view.q) search.value = view.q;
     type.value = view.type;
-    state.value = view.state;
     mobileSort.value = view.sort + ":" + view.dir;
     for (const b of residencyButtons) b.setAttribute("aria-pressed", String(b.dataset.residency === view.res));
     for (const b of sortButtons) {
@@ -376,7 +375,7 @@ if (source && table) {
       const text = normalize(c.displayName + " " + c.name);
       const matchType = view.type === "all" ||
         (view.type === "public" ? c.control === 1 : c.control === 2 || c.control === 3);
-      const matches = matchType && (!view.state || c.state === view.state) && terms.every(t => text.includes(t));
+      const matches = matchType && terms.every(t => text.includes(t));
       row.hidden = !matches;
       if (matches) shown++;
       body.appendChild(row);
@@ -398,7 +397,7 @@ if (source && table) {
     // With JavaScript, the interactive sort row replaces the static mobile label.
     mobileLabel.hidden = true;
     mobileSortRow.hidden = shown === 0;
-    reset.hidden = shown === 0 || !(view.type !== "all" || view.state || view.q || view.major);
+    reset.hidden = shown === 0 || !(view.type !== "all" || view.q || view.major);
 
     const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost", debt: "debt" };
     document.getElementById("list-sort-label")!.textContent = titles[view.sort];
@@ -463,13 +462,12 @@ if (source && table) {
   });
   search.addEventListener("input", () => change({ q: search.value }));
   type.addEventListener("change", () => change({ type: type.value as Kind }));
-  state.addEventListener("change", () => change({ state: state.value }));
   majorSelect.addEventListener("change", () => change({ major: majorSelect.value }));
   majorSelect.addEventListener("focus", () => { loadMajors(); }, { once: true });
   majorPicker = enhanceMajorSelect(majorSelect, loadMajors);
 
   function clearFilters(focusSearch: boolean) {
-    change({ type: "all", state: "", q: "", major: "" });
+    change({ type: "all", q: "", major: "" });
     if (focusSearch) search.focus();
   }
   reset.addEventListener("click", () => clearFilters(true));
