@@ -6,7 +6,6 @@ import Nums from "../components/Nums.astro";
 
 import data from "../../data/colleges.json";
 import type { College } from "../lib/college.ts";
-import { withBase } from "../lib/base.ts";
 import { sortByEarnings } from "../lib/ranking.ts";
 
 const colleges = sortByEarnings(data as College[]);
@@ -47,7 +46,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     </div>
 
     <div class="list-notes">
-      <p id="payback-definition"><Nums text="Ranked by median earnings 4 years after graduation. Payback = 4 years of full cost ÷ earnings." /> <span class="notes-hover">Hover a column for details,</span><span class="notes-touch">Tap ⓘ for details,</span> or see <a href={withBase("/methodology/")}>Methodology</a>.</p>
+      <p id="payback-definition"><Nums text="Ranked by median earnings 4 years after graduation. Payback = 4 years of full cost ÷ earnings." /></p>
     </div>
   </section>
   <script type="application/json" id="college-data" is:inline set:html={collegeJSON}></script>
@@ -77,12 +76,6 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
   .list-section { padding-top: var(--space-8); }
   .static-residency { margin-bottom: var(--space-3); color: var(--color-secondary); font-size: var(--text-sm); }
   .list-notes { margin-top: var(--space-4); color: var(--color-secondary); font-size: var(--text-xs); }
-  .list-notes a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
-  .notes-touch { display: none; }
-  @media (max-width: 720px), (hover: none) {
-    .notes-hover { display: none; }
-    .notes-touch { display: inline; }
-  }
   .mobile-table-label { display: none; }
   @media (max-width: 720px) {
   .empty-results {
