@@ -1,0 +1,126 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const quote = "Money can't buy happiness, but I'd rather cry in a Porsche in NYC than a Camry in Milwaukee";
+const socials = [
+  { label: "Instagram", handle: "@swagless", href: "https://www.instagram.com/swagless/" },
+  { label: "Twitter", handle: "@ihaven0swag", href: "https://x.com/ihaven0swag" },
+  { label: "TikTok", handle: "@noswagnate", href: "https://www.tiktok.com/@noswagnate" },
+];
+---
+
+<BaseLayout title="FAQ · CollegeEV" description="Nate's answer to the big questions about money and happiness, with links to his social profiles.">
+  <div class="faq">
+    <h1 class="sr-only">FAQ</h1>
+    <figure>
+      <blockquote>
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <p>{quote}</p>
+      </blockquote>
+      <figcaption>— Nate</figcaption>
+    </figure>
+    <ul class="socials" aria-label="Nate's social profiles">
+      {socials.map(s => (
+        <li>
+          <a href={s.href} target="_blank" rel="noopener">
+            <span class="social-label">{s.label}</span>{" "}<span class="social-handle">{s.handle}</span>
+            <span class="social-arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .faq {
+    max-width: 960px;
+    padding-block: var(--space-16) var(--space-12);
+  }
+  blockquote { margin: 0; padding: 0; }
+  .quote-mark {
+    display: block;
+    height: 64px;
+    margin-left: -0.04em;
+    color: var(--color-accent);
+    font-family: var(--font-sans);
+    font-size: var(--text-hero);
+    font-weight: var(--weight-semibold);
+    line-height: 1;
+  }
+  blockquote p {
+    max-width: 18em;
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-2xl), 6.2vw, calc(var(--text-3xl) + var(--text-xl)));
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  figcaption {
+    margin-top: var(--space-8);
+    color: var(--color-secondary);
+    font-size: var(--text-xl);
+    letter-spacing: -0.02em;
+  }
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+    margin-top: var(--space-16);
+  }
+  .socials a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding-block: var(--space-2);
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: var(--border);
+  }
+  .social-label {
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+  .social-handle {
+    color: var(--color-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+  .social-arrow {
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+  }
+  .socials a:hover {
+    border-bottom-color: var(--color-accent);
+  }
+  .socials a:hover .social-label {
+    color: var(--color-accent);
+  }
+
+  @media (min-width: 721px) {
+    .faq { padding-block: 88px var(--space-16); }
+    .socials { margin-top: 88px; }
+  }
+  @media (max-width: 720px) {
+    .faq { padding-block: var(--space-12) var(--space-6); }
+    .quote-mark { height: 40px; font-size: calc(var(--text-3xl) + var(--text-2xl)); }
+    blockquote p { font-size: var(--text-2xl); line-height: 1.1; }
+    .socials {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: var(--space-12);
+    }
+    .socials li { border-top: var(--border); }
+    .socials li:last-child { border-bottom: var(--border); }
+    .socials a {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 48px;
+      border-bottom: 0;
+    }
+  }
+</style>
