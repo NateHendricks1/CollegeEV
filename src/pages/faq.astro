@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 const quote = "Money can't buy happiness, but I'd rather cry in a Porsche in NYC than a Camry in Milwaukee";
 // Change this one value (without @) to update both the Twitter handle and its URL.
-const twitterHandle = "ihaven0swag";
+const twitterHandle = "cfaangswe";
 
 // Icons: Simple Icons (https://simpleicons.org).
 const socials = [
@@ -18,7 +18,7 @@ const socials = [
     <h1 class="sr-only">FAQ</h1>
     <figure>
       <blockquote>
-        <p><span class="quote-mark" aria-hidden="true">“</span>{quote}<span class="quote-mark" aria-hidden="true">”</span></p>
+        <p><span class="quote-mark quote-mark-open" aria-hidden="true">“</span>{quote}<span class="quote-mark" aria-hidden="true">”</span></p>
       </blockquote>
       <figcaption>— Nate</figcaption>
     </figure>
@@ -49,7 +49,14 @@ const socials = [
     line-height: inherit;
     vertical-align: baseline;
   }
+  .quote-mark-open {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    white-space: nowrap;
+  }
   blockquote p {
+    position: relative;
     max-width: 18em;
     font-family: var(--font-sans);
     font-size: calc(clamp(var(--text-2xl), 6.2vw, calc(var(--text-3xl) + var(--text-xl))) * 0.82);
