@@ -246,8 +246,6 @@ if (source && table) {
         ? "Area debt is the borrower-weighted average of program median debts in " + major.name + "."
         : "Program debt is the median debt of " + major.name + " graduates.")
       : "Median debt is the college-wide median for graduates.";
-    const majorLabel = document.getElementById("list-major-label")!;
-    majorLabel.textContent = major ? " · " + major.name : "";
   }
 
   let explainers: { update(): void } | undefined;
@@ -339,8 +337,11 @@ if (source && table) {
     mobileSortRow.hidden = shown === 0;
     reset.hidden = shown === 0 || !(view.q || view.major);
 
-    const titles: Record<Sort, string> = { payback: "payback", earnings: "earnings", cost: "cost", debt: "debt" };
-    document.getElementById("list-sort-label")!.textContent = titles[view.sort];
+    const major = currentMajor();
+    const reverse = view.dir !== defaultDir(view.sort)
+      ? " (" + (view.dir === "asc" ? "lowest first" : "highest first") + ")"
+      : "";
+    count.append((major ? " · " + major.name : "") + " · by " + view.sort + reverse);
 
     if (animate) {
       for (const row of Array.from(body.rows)) {

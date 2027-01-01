@@ -27,15 +27,8 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     <p class="title-header-description"><Nums text="Is your college worth it financially? Compare what 100 top U.S. colleges cost with what their graduates earn." /></p>
   </header>
 
-  <section class="list-section" aria-labelledby="list-title">
-    <div class="table-toolbar">
-      <h2 id="list-title"><span class="num">{colleges.length}</span> colleges by <span id="list-sort-label">payback</span><span id="list-major-label"></span></h2>
-      <p class="residency-label" data-static>Out-of-state costs <span aria-hidden="true">·</span> Shortest first</p>
-      <div class="segmented residency-control" role="group" aria-label="Residency" data-enhanced hidden>
-        <button type="button" data-residency="out" aria-pressed="true">Out-of-state</button>
-        <button type="button" data-residency="in" aria-pressed="false">In-state</button>
-      </div>
-    </div>
+  <section class="list-section" aria-label="College rankings">
+    <p class="static-residency" data-static>Out-of-state costs <span aria-hidden="true">·</span> by payback</p>
     <SortControls colleges={colleges} />
 
     <div class="mobile-table-label" aria-hidden="true">
@@ -88,7 +81,7 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     font-weight: var(--weight-semibold);
   }
   .list-section { padding-top: var(--space-6); }
-  .residency-label { color: var(--color-secondary); font-size: var(--text-sm); }
+  .static-residency { margin-bottom: var(--space-3); color: var(--color-secondary); font-size: var(--text-sm); }
   .list-notes { margin-top: var(--space-4); display: grid; gap: var(--space-2); color: var(--color-secondary); font-size: var(--text-xs); max-width: 960px; }
   .mobile-table-label { display: none; }
   @media (max-width: 720px) {
@@ -109,11 +102,6 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
     font-weight: var(--weight-semibold);
   }
   .list-section { padding-top: var(--space-4); }
-    .table-toolbar { flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); }
-    .residency-control { width: 100%; margin-top: var(--space-2); }
-    .residency-control button { flex: 1; }
-    .table-toolbar h2 { font-size: var(--text-lg); }
-    .residency-label { font-size: var(--text-xs); }
     .mobile-table-label {
       position: sticky; top: 0; z-index: 2;
       display: flex; justify-content: space-between; gap: var(--space-2);
@@ -125,11 +113,6 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
       font-size: var(--text-xs);
       font-weight: var(--weight-semibold);
     }
-  }
-  @media (max-width: 639px) {
-    .table-toolbar { margin-bottom: var(--space-2); }
-    .residency-control { margin-top: var(--space-1); }
-    .residency-control button { min-height: 40px; }
   }
 </style>
 
