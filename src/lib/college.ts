@@ -9,7 +9,7 @@ export type College = {
   control: 1 | 2 | 3 | null;
   singlePrice: boolean;
 
-  /** Default rank: out-of-state payback. */
+  /** Stored out-of-state payback rank; the displayed list ranks by the current sort. */
   rank: number | null;
   inStateRank: number | null;
   outOfStateRank: number | null;

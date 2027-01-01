@@ -1,6 +1,6 @@
 # CollegeEV
 
-CollegeEV is a static Astro site that compares the full cost of attending U.S. colleges with what their graduates earn. The default ranking uses out-of-state costs; visitors can switch to in-state costs.
+CollegeEV is a static Astro site that compares the full cost of attending U.S. colleges with what their graduates earn. Colleges are ranked by median graduate earnings by default. Costs use out-of-state prices by default; visitors can switch to in-state costs.
 
 ## Development
 
