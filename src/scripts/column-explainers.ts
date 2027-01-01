@@ -203,9 +203,19 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
   info.setAttribute("aria-label", "What do these mean?");
   info.append(glyph, infoLabel);
   function placeInfo() {
+    if (!coarse.matches) {
+      info.hidden = true;
+      info.removeAttribute("aria-label");
+      info.remove();
+      return;
+    }
+    info.hidden = false;
     if (mobile.matches && mobileRow) {
+      info.setAttribute("aria-label", "What do these mean?");
       mobileRow.append(info);
     } else if (summary) {
+      // The visible label names the button when it is shown in the controls.
+      info.removeAttribute("aria-label");
       summary.insertBefore(info, document.getElementById("reset-filters"));
     }
   }
@@ -339,7 +349,10 @@ export function createColumnExplainers(table: HTMLTableElement, getContext: () =
   window.addEventListener("scroll", track, { passive: true, capture: true });
   window.addEventListener("resize", () => position());
   window.visualViewport?.addEventListener("resize", () => position());
-  coarse.addEventListener("change", close);
+  coarse.addEventListener("change", () => {
+    close();
+    placeInfo();
+  });
   mobile.addEventListener("change", () => {
     close();
     placeInfo();

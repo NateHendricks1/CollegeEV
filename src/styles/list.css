@@ -144,6 +144,7 @@
 
 /* Column explainers */
 .column-info { display: none; }
+.column-info[hidden] { display: none !important; }
 @media (max-width: 720px), (hover: none) {
   .column-info {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
