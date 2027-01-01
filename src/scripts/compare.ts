@@ -1,5 +1,6 @@
 import { withBase } from "../lib/base.ts";
 import type { College } from "../lib/college.ts";
+import { earningsRanks } from "../lib/ranking.ts";
 import { createCombobox } from "./combobox.ts";
 import { enhanceMajorSelect, type MajorSelect } from "./major-select.ts";
 import { readMajorParam } from "../lib/major-ids.ts";
@@ -138,17 +139,11 @@ if (source && app) {
       const payback = cost !== null && earnings !== null && earnings > 0 ? 4 * cost / earnings : null;
       metrics.set(c.id, {
         earnings, earningsReason, debt, debtReason, cost, payback,
-        rank: major ? null : (out ? c.rank : c.inStateRank),
+        rank: null,
       });
     }
-    if (major) {
-      const ranked = colleges.filter(c => metrics.get(c.id)!.payback !== null).sort((a, b) =>
-        metrics.get(a.id)!.payback! - metrics.get(b.id)!.payback! ||
-        (metrics.get(b.id)!.earnings ?? 0) - (metrics.get(a.id)!.earnings ?? 0) ||
-        collator.compare(a.displayName, b.displayName) || a.id - b.id,
-      );
-      ranked.forEach((c, i) => { metrics.get(c.id)!.rank = i + 1; });
-    }
+    const ranks = earningsRanks(colleges, c => metrics.get(c.id)!.earnings);
+    for (const c of colleges) metrics.get(c.id)!.rank = ranks.get(c.id) ?? null;
     return metrics;
   }
 
@@ -392,8 +387,7 @@ if (source && app) {
 
     board.hidden = false;
     const metrics = metricsForAll();
-    const paybacks = colleges.map(c => metrics.get(c.id)!.payback).filter((v): v is number => v !== null);
-    const scale = paybacks.length ? Math.max(...paybacks) : 0;
+    const scale = Math.max(0, ...colleges.map(c => metrics.get(c.id)!.earnings ?? 0));
     const cols = 3;
     board.style.setProperty("--cols", String(cols));
     board.replaceChildren();
@@ -416,7 +410,8 @@ if (source && app) {
       if (waiting) {
         rank.textContent = "Loading…";
       } else if (v.rank !== null) {
-        rank.append(node("span", "num", "#" + v.rank), " among the " + colleges.length);
+        rank.append(node("span", "num", "#" + v.rank), " in earnings");
+        rank.title = "Earnings rank out of " + colleges.length + " colleges";
       } else {
         rank.textContent = "Unranked";
       }
@@ -427,34 +422,36 @@ if (source && app) {
       const kind = c.control === 1 ? "Public" : c.control === 2 || c.control === 3 ? "Private" : "Type not reported";
       top.append(actions, title, node("p", "compare-card-location", c.city + ", " + c.state + " · " + kind));
 
-      const hero = node("div", "compare-card-hero" + (cardPaybackBest.has(i) ? " is-best" : ""));
-      hero.append(node("p", "compare-card-kicker", "Payback · " + residencyLabel));
+      const hero = node("div", "compare-card-hero" + (cardEarnBest.has(i) ? " is-best" : ""));
       if (waiting) {
         hero.append(node("p", "compare-card-missing", "Loading major data…"));
-      } else if (v.payback === null) {
+      } else if (v.earnings === null) {
         const m = node("div", "compare-card-missing");
-        m.append(missing([v.earningsReason, ...costReasons(c)]));
+        m.append(missing([v.earningsReason]));
         hero.append(m);
       } else {
-        const value = node("p", "compare-card-payback");
-        value.append(node("span", "num", v.payback.toFixed(1)), node("span", "compare-card-unit", "years"));
+        const value = node("p", "compare-card-earnings");
+        value.append(node("span", "num", money(v.earnings)));
+        if (cardEarnBest.has(i)) value.append(node("span", "sr-only", " Best of the compared colleges."));
         hero.append(value);
       }
+      hero.append(node("p", "compare-card-kicker", (major ? major.name + " earnings" : "Median earnings") + " · 4 yrs after graduation"));
+      if (cardEarnBest.has(i)) hero.append(node("p", "compare-card-best-label", "Highest earnings"));
 
       const stats = node("dl", "compare-card-stats");
-      const stat = (label: string, value: number | null, reasons: (Reason | null | undefined)[], best: boolean, loading = false) => {
+      const stat = (label: string, value: number | null, reasons: (Reason | null | undefined)[], best: boolean, loading = false, format: (n: number) => string = money) => {
         const item = node("div", "compare-card-stat" + (best ? " is-best" : ""));
         const dd = node("dd");
         if (loading) dd.textContent = "Loading…";
         else if (value === null) dd.append(missing(reasons));
-        else dd.append(node("span", "num", money(value)));
+        else dd.append(node("span", "num", format(value)));
         if (best) dd.append(node("span", "sr-only", " Best of the compared colleges."));
         item.append(node("dt", "", label), dd);
         stats.append(item);
       };
-      stat(major ? major.name + " earnings" : "Median earnings", v.earnings, [v.earningsReason], cardEarnBest.has(i), waiting);
       stat("Annual cost", v.cost, costReasons(c), cardCostBest.has(i));
       stat("Median debt", v.debt, [v.debtReason], cardDebtBest.has(i), waiting);
+      stat("Payback", v.payback, [v.earningsReason, ...costReasons(c)], cardPaybackBest.has(i), waiting, n => n.toFixed(1) + " yrs");
       head.append(top, hero, stats);
       // Cards are attached to their slots below.
       cardList.push(head);
@@ -509,30 +506,37 @@ if (source && app) {
       if (v.payback === null) {
         cell.append(missing([v.earningsReason, ...costReasons(c)]));
       } else {
-        const wrap = node("div", "compare-payback");
-        const track = node("span", "payback-track");
-        track.setAttribute("aria-hidden", "true");
-        const bar = node("span", "payback-bar");
-        bar.style.width = (scale > 0 ? Math.max(0, v.payback / scale * 100) : 0).toFixed(2) + "%";
-        track.append(bar);
-        const value = node("span", "payback-value num", v.payback.toFixed(1));
+        const value = node("span", "num", v.payback.toFixed(1));
         value.append(node("span", "sr-only", " years"));
-        wrap.append(value, track);
-        cell.append(wrap);
+        cell.append(value);
       }
       if (paybackBest.has(i)) cell.append(node("span", "sr-only", " Best of the compared colleges."));
       return cell;
     });
     const details = document.createDocumentFragment();
-    details.append(section("Payback", [
-      row("Rank among the 100", rankCells, "Rank"),
-      row("Payback (years)", paybackCells, "Years"),
-    ]));
-
-    const earnBest = bestIndexes(vals.map(v => v.earnings), "max");
+    const earnBest = bestIndexes(vals.map(v => waiting ? null : v.earnings), "max");
     const earnLabel = major ? major.name + " earnings" : "Median earnings";
+    const earnCells = selected.map((c, i) => {
+      const v = vals[i]!;
+      const cell = node("div", "compare-cell compare-detail-earnings" + (earnBest.has(i) ? " is-best" : ""));
+      if (v.earnings === null) {
+        cell.append(missing([v.earningsReason]));
+      } else {
+        const wrap = node("div", "compare-earnings");
+        const track = node("span", "payback-track");
+        track.setAttribute("aria-hidden", "true");
+        const bar = node("span", "payback-bar");
+        bar.style.width = (scale > 0 ? Math.max(0, v.earnings / scale * 100) : 0).toFixed(2) + "%";
+        track.append(bar);
+        wrap.append(node("span", "num", money(v.earnings)), track);
+        cell.append(wrap);
+      }
+      if (earnBest.has(i)) cell.append(node("span", "sr-only", " Best of the compared colleges."));
+      return cell;
+    });
     details.append(section("Earnings", [
-      row(earnLabel, selected.map((c, i) => moneyCell(vals[i]!.earnings, [vals[i]!.earningsReason], earnBest.has(i))), major ? major.name : "Median"),
+      row(earnLabel, earnCells, "Earnings"),
+      row("Rank in earnings", rankCells, "Rank"),
     ]));
 
     const tuition = selected.map(c => res === "out" ? c.tuitionOutOfState : c.tuitionInState);
@@ -568,6 +572,10 @@ if (source && app) {
     const debtLabel = "Median debt";
     details.append(section("Debt", [
       row(debtLabel, selected.map((c, i) => moneyCell(vals[i]!.debt, [vals[i]!.debtReason], debtBest.has(i)))),
+    ]));
+
+    details.append(section("Payback · " + residencyLabel, [
+      row("Payback (years)", paybackCells, "Years"),
     ]));
 
     details.append(section("College", [
