@@ -1,11 +1,8 @@
 ---
 import "../styles/global.css";
 import "../styles/list.css";
-import meta from "../../data/meta.json";
 import data from "../../data/colleges.json";
 import { withBase } from "../lib/base.ts";
-
-const releaseDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(meta.releaseDate + "T00:00:00Z"));
 
 interface Props {
   title?: string;
@@ -88,7 +85,7 @@ const socialAlt = "CollegeEV. Is your college worth it financially? Compare its 
       </main>
       <footer class="site-footer">
         <div class="container">
-          <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>, released <time class="num" datetime={meta.releaseDate}>{releaseDate}</time>.</p>
+          <p>Financial data: <a href="https://collegescorecard.ed.gov/data/">U.S. Department of Education College Scorecard</a>.</p>
           <a class="footer-link" href={withBase("/methodology/")} aria-current={Astro.url.pathname.startsWith(withBase("/methodology")) ? "page" : undefined}>Methodology</a>
           <p class="footer-disclaimer">CollegeEV is independent and not affiliated with any college listed. College names are trademarks of their respective owners.</p>
         </div>
