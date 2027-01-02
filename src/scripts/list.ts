@@ -337,6 +337,32 @@ if (source && table) {
         /^\$?\d+(?:[,.-]\d+)*$/.test(part) ? node("span", "num", part) : document.createTextNode(part)));
     }
 
+    const alternate = view.sort !== "earnings";
+    if (alternate) table!.dataset.mobileHead = view.sort;
+    else delete table!.dataset.mobileHead;
+    const visible = alternate ? colleges.filter(c => !rows.get(c.id)!.hidden) : [];
+    const mobileMax = alternate
+      ? Math.max(0, ...visible.map(c => selected(c)[view.sort] ?? 0))
+      : 0;
+    for (const c of colleges) {
+      const row = rows.get(c.id)!;
+      let track = row.querySelector<HTMLElement>(".mobile-sort-track");
+      if (!alternate) {
+        track?.remove();
+        continue;
+      }
+      if (!track) {
+        track = node("span", "mobile-sort-track");
+        track.setAttribute("aria-hidden", "true");
+        track.append(node("span", "mobile-sort-bar"));
+        row.querySelector(".cell-college")!.append(track);
+      }
+      const value = selected(c)[view.sort];
+      track.style.visibility = value === null ? "hidden" : "";
+      const bar = track.firstElementChild as HTMLElement;
+      bar.style.width = (value !== null && mobileMax > 0 ? Math.max(0, value / mobileMax * 100) : 0).toFixed(2) + "%";
+    }
+
     empty.hidden = shown !== 0;
     table!.hidden = shown === 0;
     // With JavaScript, the interactive sort row replaces the static mobile label.

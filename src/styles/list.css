@@ -142,6 +142,146 @@
   .data-table.responsive.list-table .cell-rank { grid-row: 1 / 3; }
 }
 
+
+/* Mobile cards feature the metric selected in the sort row. */
+.mobile-sort-track { display: none; }
+@media (max-width: 720px) {
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost,
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt,
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-end;
+    justify-self: end;
+    align-self: start;
+    gap: 4px;
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+    padding: 0 0 0 var(--space-2);
+    max-width: 100%;
+    text-align: right;
+    white-space: nowrap;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    line-height: 24px;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost .mobile-detail,
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt .mobile-detail,
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback .mobile-detail {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+    line-height: 16px;
+    color: var(--color-secondary);
+  }
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback > .mobile-detail:has(+ .num) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings-track { display: none; }
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings-value,
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings.is-missing {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    line-height: 16px;
+    letter-spacing: normal;
+    color: var(--color-secondary);
+    white-space: nowrap;
+  }
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings-value::before,
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings.is-missing::before {
+    content: "Earnings ";
+    font-family: var(--font-sans);
+  }
+  .data-table.responsive.list-table[data-mobile-head] .cell-earnings .earnings.is-missing .missing-value > .num { display: none; }
+
+  .data-table.responsive.list-table[data-mobile-head="cost"] .cell-earnings .earnings-value,
+  .data-table.responsive.list-table[data-mobile-head="cost"] .cell-earnings .earnings.is-missing {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    align-self: start;
+    margin-top: var(--space-1);
+    text-align: left;
+  }
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost > .missing-value {
+    display: inline;
+    max-width: 120px;
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+  }
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost > .missing-value > .num { display: none; }
+
+  .data-table.responsive.list-table[data-mobile-head="debt"] .cell-earnings .earnings-value,
+  .data-table.responsive.list-table[data-mobile-head="debt"] .cell-earnings .earnings.is-missing {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    align-self: start;
+    margin-top: 2px;
+    text-align: right;
+  }
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt > .missing-value {
+    display: inline;
+    max-width: 120px;
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+  }
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt > .missing-value > .num { display: none; }
+
+  .data-table.responsive.list-table[data-mobile-head="payback"] .cell-earnings .earnings-value,
+  .data-table.responsive.list-table[data-mobile-head="payback"] .cell-earnings .earnings.is-missing {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: end;
+    align-self: start;
+    margin-top: var(--space-1);
+    text-align: right;
+  }
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback > .missing-value {
+    display: inline;
+    max-width: 120px;
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+  }
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback > .missing-value > .num { display: none; }
+
+  .data-table.responsive.list-table[data-mobile-head] .mobile-sort-track {
+    display: block;
+    grid-column: 2 / -1;
+    grid-row: 4;
+    width: 100%;
+    height: 4px;
+    margin-top: var(--space-2);
+    background: var(--color-track);
+  }
+  .mobile-sort-bar { display: block; height: 100%; background: var(--color-accent); }
+}
+@media (max-width: 360px) {
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost,
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt,
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback {
+    font-size: 1.25rem;
+    padding-left: var(--space-1);
+    gap: 3px;
+  }
+}
+
 /* Column explainers */
 .column-info { display: none; }
 .column-info[hidden] { display: none !important; }
@@ -213,3 +353,13 @@
 }
 .column-explainer.is-combined .column-explainer-link { min-height: 36px; }
 .column-explainer .num { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .data-table.responsive.list-table[data-mobile-head="cost"] tbody .cell-cost:has(> .missing-value),
+  .data-table.responsive.list-table[data-mobile-head="debt"] tbody .cell-debt:has(> .missing-value),
+  .data-table.responsive.list-table[data-mobile-head="payback"] tbody .cell-payback:has(> .missing-value) {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
