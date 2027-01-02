@@ -22,7 +22,7 @@ const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : Astro.url.p
 const canonical = new URL(path, Astro.site).href;
 const socialImage = new URL(withBase("/og.png"), Astro.site).href;
 const best = sortByEarnings(data as College[]).find(c => c.earnings4yr !== null);
-const socialAlt = "CollegeEV. Is your college worth it? Compare cost to expected earnings after graduation." +
+const socialAlt = "CollegeEV. Is college worth it? Compare expected earnings after graduation to cost." +
   (best ? " Highest median earnings · " + best.displayName + " · $" + best.earnings4yr!.toLocaleString("en-US") + "." : "");
 ---
 <!doctype html>

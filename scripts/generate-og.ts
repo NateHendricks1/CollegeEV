@@ -46,7 +46,7 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><style>' +
   '</style></head><body>' +
   '<header><div class="brand"><svg viewBox="0 0 20 20"><path d="M1 3h18v3H1zM1 9h12v3H1zM1 15h6v3H1z" fill="currentColor"/></svg><span>College<span class="accent">EV</span></span></div>' +
   '<div class="scope">Compare ' + colleges.length + ' U.S. colleges</div></header>' +
-  '<main class="main"><section style="display:flex;flex-direction:column;justify-content:center"><h1>Is your college worth it?</h1><p class="sub">Compare cost to expected earnings after graduation.</p></section>' +
+  '<main class="main"><section style="display:flex;flex-direction:column;justify-content:center"><h1>Is college worth it?</h1><p class="sub">Compare expected earnings after graduation to cost.</p></section>' +
   '<section class="figure"><p class="label">Highest median earnings</p><p class="number num" style="font-size:' + numberSize + 'px">' + earnings + '</p>' +
   '<p class="college" style="font-size:' + (best.displayName.length > 28 ? 28 : 34) + 'px">' + escape(best.displayName) + '</p>' +
   '<p class="note">4 years after graduation</p></section></main>' +

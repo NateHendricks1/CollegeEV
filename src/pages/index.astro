@@ -15,12 +15,12 @@ const collegeJSON = JSON.stringify(colleges).split("<").join(String.fromCharCode
 
 <BaseLayout
   title="CollegeEV — Compare college costs and graduate earnings"
-  description={"Is your college worth it? Compare " + colleges.length + " U.S. colleges ranked by median graduate earnings, with annual costs, debt, and payback." + (best ? " Highest median earnings: " + best.displayName + ", $" + best.earnings4yr!.toLocaleString("en-US") + "." : "")}
+  description={"Is college worth it? Compare " + colleges.length + " U.S. colleges ranked by median graduate earnings, with annual costs, debt, and payback." + (best ? " Highest median earnings: " + best.displayName + ", $" + best.earnings4yr!.toLocaleString("en-US") + "." : "")}
 >
   <script is:inline>document.documentElement.classList.add("list-pending");</script>
   <header class="title-header">
     <h1 class="title-header-title" id="page-title">College<span class="title-header-accent">EV</span></h1>
-    <p class="title-header-description"><Nums text="Is your college worth it? Compare cost to expected earnings after graduation." /></p>
+    <p class="title-header-description"><Nums text="Is college worth it? Compare expected earnings after graduation to cost." /></p>
   </header>
 
   <section class="list-section" aria-label="College rankings">
